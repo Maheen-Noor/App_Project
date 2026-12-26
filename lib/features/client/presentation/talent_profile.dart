@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../calls/presentation/call_buttons.dart';
+
 import '../../../core/parity.dart';
 import '../../../core/router.dart';
 import '../../../core/structure.dart';
@@ -211,6 +213,7 @@ class TalentProfilePage extends StatelessWidget {
       title: m.name,
       tag: 'TALENT / PROFILE',
       hero: false,
+      actions: [CallButtons(otherUid: m.uid)],
       children: [
         // ── Header ────────────────────────────────────────────────────
         TCard(

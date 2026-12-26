@@ -13,6 +13,7 @@ import 'features/auth/domain/usecases/sign_in.dart';
 import 'features/auth/domain/usecases/sign_up.dart';
 import 'features/auth/domain/usecases/social_sign_in.dart';
 import 'features/auth/presentation/auth_view_model.dart';
+import 'features/calls/presentation/incoming_call.dart';
 import 'features/gigs/presentation/gigs_view_model.dart';
 import 'features/messages/presentation/messages_view_model.dart';
 import 'features/notifications/data/push_notification_service.dart';
@@ -104,6 +105,11 @@ class _TalaashAppState extends State<TalaashApp> {
             navigatorKey: talaashNavigatorKey,
             initialRoute: '/splash',
             routes: Nav.routes,
+            builder: (context, child) => IncomingCallListener(
+              store: store,
+              navigatorKey: talaashNavigatorKey,
+              child: child!,
+            ),
           ),
         ),
       );
