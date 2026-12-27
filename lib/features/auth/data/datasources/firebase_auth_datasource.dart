@@ -321,11 +321,20 @@ class FirebaseAuthDatasource {
   }
 
   /// Continue URL for auth emails: after resetting/verifying, the
-  /// user lands back on the Talaash web app. The domain must be in
+  /// user lands back on the Talaash website. The domain must be in
   /// Firebase Console -> Authentication -> Settings -> Authorized
-  /// domains (talaash-app-amber.vercel.app was added 15 Dec 2026).
+  /// domains; talaash.microx.tech must be added there. If it is not
+  /// authorized yet, _sendAuthEmail retries without the continue
+  /// URL so the email still goes out.
+  ///
+  /// Note: the sender address of these emails is controlled by
+  /// Firebase, not by this code. By default Firebase sends from
+  /// noreply@talaash-79c42.firebaseapp.com. To send from a Talaash
+  /// address (e.g. hello@talaash.microx.tech), set up a custom SMTP
+  /// server in Firebase Console -> Authentication -> Templates ->
+  /// SMTP settings, or customize the sender domain there.
   static final ActionCodeSettings _actionSettings = ActionCodeSettings(
-    url: 'https://aliraza0908.github.io/App_Project/',
+    url: 'https://talaash.microx.tech/',
     handleCodeInApp: false,
   );
 

@@ -17,7 +17,7 @@ side; gig packages, orders, reviews and buyer briefs on the other.
 
 ## Highlights
 
-- **74 screen routes** across three journeys: Student, Company, and
+- **76 screen routes** across three journeys: Student, Company, and
   Admin (route list is asserted by `test/app_routes_test.dart`).
 - **Design:** deep navy, electric teal and gold, simple and clean.
   Profiles follow the LinkedIn structure — banner, photo overlapping
@@ -151,7 +151,7 @@ confirming — a truncated paste silently drops protections.
 ```
 lib/
   main.dart            # composition root (manual DI)
-  core/                # theme, router (74 routes), validators, utils
+  core/                # theme, router (76 routes), validators, utils
   features/
     auth/ gigs/ marketplace/ opportunities/ applications/
     messages/ notifications/ company/ client/ admin/

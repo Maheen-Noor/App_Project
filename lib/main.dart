@@ -4,6 +4,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 
 import 'core/error_reporting.dart';
+import 'core/deep_link.dart';
 import 'core/router.dart';
 import 'core/theme.dart';
 import 'data/store.dart';
@@ -103,7 +104,22 @@ class _TalaashAppState extends State<TalaashApp> {
             darkTheme: Pal.darkTheme,
             themeMode: store.themeMode,
             navigatorKey: talaashNavigatorKey,
-            initialRoute: '/splash',
+            // A platform deep link becomes the initial route; splash
+            // remains the default. PendingDeepLink preserves the
+            // target across sign-in (see SplashPage).
+            onGenerateInitialRoutes: (initialRoute) {
+              final link = parseTalaashDeepLink(initialRoute);
+              if (link != null) {
+                PendingDeepLink.save(link);
+              }
+              return [
+                MaterialPageRoute<dynamic>(
+                  settings: const RouteSettings(name: '/splash'),
+                  builder: Nav.routes['/splash']!,
+                ),
+              ];
+            },
+            onGenerateRoute: Nav.onGenerateRoute,
             routes: Nav.routes,
             builder: (context, child) => IncomingCallListener(
               store: store,

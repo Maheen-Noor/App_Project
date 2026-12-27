@@ -10,6 +10,7 @@ import '../../../data/member_directory.dart';
 import '../../../data/roll_claims.dart';
 import '../../../data/store.dart';
 import '../../../shared/widgets/pieces.dart';
+import '../../../shared/widgets/university_field.dart';
 import '../../product/presentation/product_screens.dart';
 import '../domain/linkedin_profile.dart';
 import 'profile_widgets.dart';
@@ -46,10 +47,9 @@ class MyProfilePage extends StatelessWidget {
                   'Upload a photo of your student card. Your account will be activated after verification.',
                 ),
                 const SizedBox(height: 14),
-                TextField(
+                PakistanUniversityField(
                   controller: institute,
-                  maxLength: Limits.institute,
-                  decoration: const InputDecoration(labelText: 'Institute'),
+                  label: 'Institute',
                 ),
                 TextField(
                   controller: degree,

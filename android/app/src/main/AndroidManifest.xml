@@ -29,6 +29,36 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- Talaash deep links: profile, referral, opportunities,
+                 marketplace. HTTPS links open the app when chosen;
+                 verified App Links also need assetlinks.json on
+                 talaash.microx.tech. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="https"
+                      android:host="talaash.microx.tech"
+                      android:pathPrefix="/in/"/>
+                <data android:scheme="https"
+                      android:host="talaash.microx.tech"
+                      android:pathPrefix="/u/"/>
+                <data android:scheme="https"
+                      android:host="talaash.microx.tech"
+                      android:pathPrefix="/r/"/>
+                <data android:scheme="https"
+                      android:host="talaash.microx.tech"
+                      android:path="/opportunities"/>
+                <data android:scheme="https"
+                      android:host="talaash.microx.tech"
+                      android:path="/gigs"/>
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="talaash"/>
+            </intent-filter>
         </activity>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
