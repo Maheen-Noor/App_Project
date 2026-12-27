@@ -63,7 +63,14 @@ class ProductRepository extends FirestoreRepository {
     required String endorserId,
     required String endorserName,
   }) async {
-    final ref = await _endorsements.add({
+    // Deterministic id: one request per student+endorser+skill,
+    // duplicates hit the update rule and are denied.
+    final slug = skill.trim().toLowerCase().replaceAll(
+      RegExp(r'[^a-z0-9]+'),
+      '-',
+    );
+    final ref = _endorsements.doc('${studentId}_${endorserId}_$slug');
+    await ref.set({
       'studentId': studentId,
       'studentName': studentName,
       'skill': skill.trim(),
@@ -96,6 +103,7 @@ class ProductRepository extends FirestoreRepository {
     if (status == 'approved') {
       batch.update(db.collection('users').doc(studentId), {
         'endorsements': FieldValue.increment(1),
+        'lastEndorsementId': id,
         'updatedAt': FieldValue.serverTimestamp(),
       });
     }
@@ -171,10 +179,6 @@ class ProductRepository extends FirestoreRepository {
     final delta = follow ? 1 : -1;
     batch.update(db.collection('users').doc(targetId), {
       'followers': FieldValue.increment(delta),
-      'updatedAt': FieldValue.serverTimestamp(),
-    });
-    batch.update(db.collection('users').doc(followerId), {
-      'following': FieldValue.increment(delta),
       'updatedAt': FieldValue.serverTimestamp(),
     });
     await batch.commit();

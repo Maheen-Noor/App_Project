@@ -579,9 +579,7 @@ service cloud.firestore {
         && (request.resource.data.get('username', '') == resource.data.get('username', '')
             || request.resource.data.get('username', '') == ''
             || usernameClaimOwned(request.resource.data.username, userId))
-        && (request.resource.data.get('following', 0) == resource.data.get('following', 0)
-            || (changedOnly(['following', 'updatedAt'])
-                && (counterStep('following', 1) || counterStep('following', -1))))
+        && request.resource.data.get('following', 0) == resource.data.get('following', 0)
         && validStructureFields(request.resource.data, userId);
       // Other users move exactly one social counter by one step:
       // follow/unfollow, one profile view, one approved endorsement.
@@ -589,11 +587,23 @@ service cloud.firestore {
         // Following/endorsing is interaction (locked while a card
         // is pending); a profile view is browsing and stays open.
         (canInteract() && changedOnly(['followers', 'updatedAt'])
-          && (counterStep('followers', 1) || counterStep('followers', -1)))
+          && ((counterStep('followers', 1)
+               && !exists(/databases/$(database)/documents/follows/$(request.auth.uid + '_' + userId))
+               && existsAfter(/databases/$(database)/documents/follows/$(request.auth.uid + '_' + userId)))
+              || (counterStep('followers', -1)
+               && exists(/databases/$(database)/documents/follows/$(request.auth.uid + '_' + userId))
+               && !existsAfter(/databases/$(database)/documents/follows/$(request.auth.uid + '_' + userId)))))
         || (changedOnly(['profileViews', 'updatedAt']) && counterStep('profileViews', 1))
         || (changedOnly(['searchAppearances', 'updatedAt']) && counterStep('searchAppearances', 1))
-        || (canInteract() && changedOnly(['endorsements', 'updatedAt'])
-            && counterStep('endorsements', 1))
+        || (canInteract()
+            && changedOnly(['endorsements', 'lastEndorsementId', 'updatedAt'])
+            && counterStep('endorsements', 1)
+            && request.resource.data.lastEndorsementId is string
+            && get(/databases/$(database)/documents/endorsements/$(request.resource.data.lastEndorsementId)).data.status == 'pending'
+            && getAfter(/databases/$(database)/documents/endorsements/$(request.resource.data.lastEndorsementId)).data.status == 'approved'
+            && getAfter(/databases/$(database)/documents/endorsements/$(request.resource.data.lastEndorsementId)).data.studentId == userId
+            && (getAfter(/databases/$(database)/documents/endorsements/$(request.resource.data.lastEndorsementId)).data.endorserId == request.auth.uid
+                || isAdmin()))
       );
       // Admin grants/revokes the verification tick, and sets
       // premiumUntil when activating a verified Premium payment.
@@ -1360,6 +1370,7 @@ service cloud.firestore {
         || isAdmin()
       );
       allow create: if canInteract()
+        && endorsementId.matches(request.auth.uid + '_[A-Za-z0-9]+_.+')
         && request.resource.data.studentId == request.auth.uid
         && request.resource.data.endorserId is string
         && request.resource.data.endorserId != request.auth.uid

@@ -1452,6 +1452,7 @@ class TalaashStore extends ChangeNotifier {
     });
     _listen(_product.watchFollowingStates(uid), (states) {
       followingIds = states.keys.toSet();
+      myFollowing = followingIds.length;
       mutedAuthorIds = {
         for (final e in states.entries)
           if (e.value) e.key,
