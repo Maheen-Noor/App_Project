@@ -9,6 +9,7 @@ import '../../../core/router.dart';
 import '../../../core/theme.dart';
 import '../../../data/store.dart';
 import '../../../shared/widgets/pieces.dart';
+import '../../../shared/widgets/university_field.dart';
 import '../domain/linkedin_profile.dart';
 
 /// LinkedIn-style profile building blocks shared by My Profile and
@@ -1375,15 +1376,10 @@ void showEditIntroSheet(BuildContext context) {
                 ),
               ),
               const SizedBox(height: 10),
-              TextField(
+              PakistanUniversityField(
                 controller: university,
-                decoration: const InputDecoration(
-                  labelText: 'University / institute',
-                  border: OutlineInputBorder(),
-                  isDense: true,
-                ),
+                label: 'University / institute',
               ),
-              const SizedBox(height: 10),
               TextField(
                 controller: username,
                 decoration: const InputDecoration(

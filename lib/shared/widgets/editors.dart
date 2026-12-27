@@ -10,6 +10,7 @@ import '../../data/roll_claims.dart';
 import '../../data/store.dart';
 import 'guards.dart';
 import 'pieces.dart';
+import 'university_field.dart';
 import '../../core/router.dart';
 import '../../core/theme.dart';
 import '../../core/config/access_config.dart';
@@ -838,13 +839,7 @@ class _EntryEditorState extends State<EntryEditor> {
                         'Separate skills with commas (max 15). Smart matching uses these.',
                     validator: Skills.validate,
                   ),
-                  TInput(
-                    'University (optional)',
-                    controller: university,
-                    maxLength: Limits.institute,
-                    icon: Icons.account_balance_outlined,
-                    hint: 'Your university name',
-                  ),
+                  PakistanUniversityField(controller: university),
                   TInput(
                     'Location (optional)',
                     controller: location,
@@ -2055,18 +2050,16 @@ class _AuthEditorState extends State<AuthEditor> {
                     const SizedBox(height: 14),
                     // Short student form for both routes. Institute and
                     // degree are required only on the student-card route.
-                    TInput(
-                      verificationMethod == StudentVerification.methodCard
+                    PakistanUniversityField(
+                      controller: institute,
+                      label:
+                          verificationMethod == StudentVerification.methodCard
                           ? 'Institute'
                           : 'University (optional)',
-                      controller: institute,
-                      maxLength: Limits.institute,
                       validator:
                           verificationMethod == StudentVerification.methodCard
                           ? requiredText
                           : null,
-                      icon: Icons.account_balance_outlined,
-                      hint: 'Your university name',
                     ),
                     TInput(
                       verificationMethod == StudentVerification.methodCard
