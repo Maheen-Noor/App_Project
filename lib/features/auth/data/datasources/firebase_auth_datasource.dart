@@ -699,6 +699,7 @@ class FirebaseAuthDatasource {
       try {
         await _db.collection('mediaDeletionQueue').add({
           'url': url,
+          'ownerId': uid,
           'createdAt': FieldValue.serverTimestamp(),
         });
       } catch (_) {}
