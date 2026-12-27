@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../../core/config/access_config.dart';
+import '../../../core/deep_link.dart';
 import '../../../core/router.dart';
 import '../../../data/store.dart';
 import '../data/repositories/auth_repository_impl.dart';
@@ -99,6 +100,16 @@ class _SplashPageState extends State<SplashPage> {
     if (uid != null && needsVerification) {
       Nav.replace(context, 'email_verification');
     } else if (uid != null) {
+      final pending = await PendingDeepLink.consume();
+      if (!mounted) return;
+      if (pending != null) {
+        Navigator.of(context).pushNamedAndRemoveUntil(
+          '/${pending.routeName}',
+          (route) => false,
+          arguments: pending.argument,
+        );
+        return;
+      }
       Nav.replace(
         context,
         s.role == 'client'

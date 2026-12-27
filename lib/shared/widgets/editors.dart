@@ -11,6 +11,7 @@ import '../../data/store.dart';
 import 'guards.dart';
 import 'pieces.dart';
 import 'university_field.dart';
+import '../../core/deep_link.dart';
 import '../../core/router.dart';
 import '../../core/theme.dart';
 import '../../core/config/access_config.dart';
@@ -1567,6 +1568,16 @@ class _AuthEditorState extends State<AuthEditor> {
           return;
         }
         s.login(email.text.trim(), user.role);
+        final pending = await PendingDeepLink.consume();
+        if (!mounted) return;
+        if (pending != null) {
+          Navigator.of(context).pushNamedAndRemoveUntil(
+            '/${pending.routeName}',
+            (route) => false,
+            arguments: pending.argument,
+          );
+          break;
+        }
         Nav.replace(
           context,
           user.role == 'client'

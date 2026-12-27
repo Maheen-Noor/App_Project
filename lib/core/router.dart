@@ -73,6 +73,8 @@ import '../features/marketplace/presentation/order_detail_page.dart';
 import '../features/marketplace/presentation/seller_dashboard_page.dart';
 import '../features/marketplace/presentation/briefs_page.dart';
 import '../features/verification/presentation/verification_page.dart';
+import '../features/student/presentation/profile_deep_link.dart';
+import 'deep_link.dart';
 
 class ScreenEntry {
   final String path, title, role;
@@ -595,6 +597,13 @@ class Nav {
       (ctx) => const VerificationPage(),
     ),
     ScreenEntry(
+      'profile_link',
+      'Profile Link',
+      'student',
+      Icons.link_outlined,
+      (ctx) => const ProfileDeepLinkPage(),
+    ),
+    ScreenEntry(
       'marketplace_briefs',
       'Buyer Briefs',
       'student',
@@ -625,6 +634,29 @@ class Nav {
 
   static void replace(BuildContext ctx, String name) {
     Navigator.of(ctx).pushNamedAndRemoveUntil('/$name', (route) => false);
+  }
+
+  /// Opens a parsed deep link inside the app.
+  static void openDeepLink(BuildContext ctx, TalaashDeepLink link) {
+    Navigator.of(
+      ctx,
+    ).pushNamed('/${link.routeName}', arguments: link.argument);
+  }
+
+  /// MaterialApp route generator for platform deep links such as
+  /// /in/<username>. Known named routes still use [routes].
+  static Route<dynamic>? onGenerateRoute(RouteSettings settings) {
+    final link = parseTalaashDeepLink(settings.name);
+    if (link == null) return null;
+    final builder = routes['/${link.routeName}'];
+    if (builder == null) return null;
+    return MaterialPageRoute<dynamic>(
+      settings: RouteSettings(
+        name: '/${link.routeName}',
+        arguments: link.argument,
+      ),
+      builder: builder,
+    );
   }
 }
 
