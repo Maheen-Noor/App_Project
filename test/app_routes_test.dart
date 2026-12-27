@@ -4,16 +4,18 @@ import 'package:talaash_app/core/router.dart';
 import 'package:talaash_app/main.dart';
 
 void main() {
-  test('All 74 screen routes exist and have unique names', () {
-    expect(Nav.entries.length, 74);
-    expect(Nav.entries.map((item) => item.path).toSet().length, 74);
+  test('All 76 screen routes exist and have unique names', () {
+    expect(Nav.entries.length, 76);
+    expect(Nav.entries.map((item) => item.path).toSet().length, 76);
     expect(Nav.entries.where((item) => item.role == 'auth').length, 8);
-    expect(Nav.entries.where((item) => item.role == 'student').length, 38);
+    expect(Nav.entries.where((item) => item.role == 'student').length, 40);
     expect(Nav.entries.where((item) => item.role == 'client').length, 18);
     expect(Nav.entries.where((item) => item.role == 'admin').length, 10);
   });
 
-  testWidgets('Launches its branded splash screen instead of Flutter Demo', (tester) async {
+  testWidgets('Launches its branded splash screen instead of Flutter Demo', (
+    tester,
+  ) async {
     await tester.pumpWidget(const TalaashApp());
     expect(find.text('talaash'), findsOneWidget);
     expect(find.textContaining('Find your next opportunity'), findsWidgets);
