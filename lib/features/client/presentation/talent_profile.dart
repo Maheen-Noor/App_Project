@@ -443,6 +443,7 @@ class TalentProfilePage extends StatelessWidget {
                                 ),
                                 label: const Text('Message'),
                               ),
+                              CallButtons(otherUid: m.uid),
                               OutlinedButton(
                                 onPressed: () => s.toggleFollow(m),
                                 child: Text(
