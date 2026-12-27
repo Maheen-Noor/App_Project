@@ -1442,6 +1442,9 @@ service cloud.firestore {
         && request.resource.data.tid.size() >= 6
         && request.resource.data.tid.size() <= 30
         && request.resource.data.submittedBy == request.auth.uid
+        && exists(/databases/$(database)/documents/paymentTids/$(request.resource.data.tid))
+        && get(/databases/$(database)/documents/paymentTids/$(request.resource.data.tid)).data.uid == request.auth.uid
+        && get(/databases/$(database)/documents/paymentTids/$(request.resource.data.tid)).data.get('subscriptionId', '') == subscriptionId
         && request.resource.data.submittedAt == request.time;
       // Admin verifies -> active, or rejects -> pending_payment.
       allow update: if isAdmin()
@@ -1474,6 +1477,10 @@ service cloud.firestore {
       allow create: if canWrite()
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.orderId is string
+        && tid.size() >= 6 && tid.size() <= 30;
+      allow create: if canWrite()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.subscriptionId is string
         && tid.size() >= 6 && tid.size() <= 30;
       allow update: if false;
       // Owner may free their own TID after a failed submission so a
@@ -1732,6 +1739,29 @@ service cloud.firestore {
         && request.resource.data.revisionsUsed == 0
         && request.resource.data.timeline is list
         && request.resource.data.timeline.size() == 1
+        // Price is bound to the real gig/offer, never buyer-chosen:
+        // packagePrice must equal a package price on the gig doc
+        // (seller must own it) and total can only add extras on top;
+        // custom-offer orders must equal the accepted offer price.
+        && request.resource.data.packagePrice is int
+        && request.resource.data.total >= request.resource.data.packagePrice
+        && ((request.resource.data.get('briefId', '') == ''
+             && exists(/databases/$(database)/documents/gigs/$(request.resource.data.gigId))
+             && get(/databases/$(database)/documents/gigs/$(request.resource.data.gigId)).data.ownerId == request.resource.data.sellerId
+             && get(/databases/$(database)/documents/gigs/$(request.resource.data.gigId)).data.isActive == true
+             && (request.resource.data.packagePrice == get(/databases/$(database)/documents/gigs/$(request.resource.data.gigId)).data.price
+                 || (get(/databases/$(database)/documents/gigs/$(request.resource.data.gigId)).data.get('packages', []).size() == 3
+                     && request.resource.data.packagePrice in [
+                          get(/databases/$(database)/documents/gigs/$(request.resource.data.gigId)).data.packages[0].price,
+                          get(/databases/$(database)/documents/gigs/$(request.resource.data.gigId)).data.packages[1].price,
+                          get(/databases/$(database)/documents/gigs/$(request.resource.data.gigId)).data.packages[2].price])))
+            || (request.resource.data.get('briefId', '') != ''
+             && request.resource.data.get('offerId', '') != ''
+             && exists(/databases/$(database)/documents/briefs/$(request.resource.data.briefId)/offers/$(request.resource.data.offerId))
+             && get(/databases/$(database)/documents/briefs/$(request.resource.data.briefId)/offers/$(request.resource.data.offerId)).data.sellerId == request.resource.data.sellerId
+             && request.resource.data.total == get(/databases/$(database)/documents/briefs/$(request.resource.data.briefId)/offers/$(request.resource.data.offerId)).data.price
+             && request.resource.data.packagePrice == request.resource.data.total
+             && getAfter(/databases/$(database)/documents/briefs/$(request.resource.data.briefId)/offers/$(request.resource.data.offerId)).data.status == 'accepted'))
         && request.resource.data.createdAt == request.time
         && request.resource.data.updatedAt == request.time;
       // Buyer submits JazzCash/Easypaisa TID for escrow funding.
@@ -1743,6 +1773,9 @@ service cloud.firestore {
         && request.resource.data.tid is string
         && request.resource.data.tid.size() >= 6
         && request.resource.data.tid.size() <= 30
+        && exists(/databases/$(database)/documents/paymentTids/$(request.resource.data.tid))
+        && get(/databases/$(database)/documents/paymentTids/$(request.resource.data.tid)).data.uid == request.auth.uid
+        && get(/databases/$(database)/documents/paymentTids/$(request.resource.data.tid)).data.get('orderId', '') == orderId
         && changedOnly(['status', 'paymentStatus', 'paymentMethod',
                         'payerNumber', 'tid', 'screenshotUrl',
                         'timeline', 'updatedAt'])

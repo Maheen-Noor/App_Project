@@ -311,8 +311,17 @@ class ProductRepository extends FirestoreRepository {
     required String tid,
     required String screenshotUrl,
     required String submittedBy,
-  }) =>
-      _premium.doc(id).update({
+  }) async {
+    // Claim the TID in the shared create-only registry first, so
+    // one receipt can never fund two payments (rules enforce it).
+    final claimRef = db.collection('paymentTids').doc(tid.trim());
+    await claimRef.set({
+      'uid': submittedBy,
+      'subscriptionId': id,
+      'createdAt': FieldValue.serverTimestamp(),
+    });
+    try {
+      await _premium.doc(id).update({
         'status': 'pending_verification',
         'paymentMethod': paymentMethod,
         'paymentNumber': paymentNumber,
@@ -323,6 +332,13 @@ class ProductRepository extends FirestoreRepository {
         'rejectionNote': '',
         'updatedAt': FieldValue.serverTimestamp(),
       });
+    } catch (_) {
+      try {
+        await claimRef.delete();
+      } catch (_) {}
+      rethrow;
+    }
+  }
 
   /// Admin activation after TID verification: subscription becomes
   /// active and the user profile carries premiumUntil for badges.
