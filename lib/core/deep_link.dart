@@ -3,14 +3,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// A parsed Talaash deep link.
 ///
 /// Supported forms:
-/// - https://talaash.microx.tech/in/<username-or-uid>
-/// - https://talaash.microx.tech/u/<username-or-uid>
-/// - talaash://in/<username-or-uid>
-/// - talaash://profile/<username-or-uid>
-/// - /in/<username-or-uid> (Flutter initial route / QR payload)
+/// - https://talaash.microx.tech/in/`username-or-uid`
+/// - https://talaash.microx.tech/u/`username-or-uid`
+/// - talaash://in/`username-or-uid`
+/// - talaash://profile/`username-or-uid`
+/// - /in/`username-or-uid` (Flutter initial route / QR payload)
 /// - https://talaash.microx.tech/opportunities
 /// - https://talaash.microx.tech/gigs
-/// - https://talaash.microx.tech/r/<referral-code>
+/// - https://talaash.microx.tech/r/`referral-code`
 class TalaashDeepLink {
   const TalaashDeepLink({required this.routeName, this.argument});
 
@@ -76,6 +76,15 @@ TalaashDeepLink? parseTalaashDeepLink(Object? raw) {
     return TalaashDeepLink(routeName: 'referral', argument: segments[1]);
   }
   return null;
+}
+
+/// Returns the profile link carried by a QR code, or null when the
+/// scanned content is not a Talaash profile link. QR codes for other
+/// Talaash pages (opportunities, gigs, referral) are rejected here so
+/// the scanner only ever opens profiles.
+TalaashDeepLink? profileDeepLinkFromQr(Object? raw) {
+  final link = parseTalaashDeepLink(raw);
+  return (link != null && link.isProfile) ? link : null;
 }
 
 /// Keeps a deep link that arrived before sign-in, so the user lands

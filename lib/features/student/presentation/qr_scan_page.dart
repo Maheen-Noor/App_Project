@@ -35,8 +35,8 @@ class _QrScanPageState extends State<QrScanPage> {
 
   void _open(String? raw) {
     if (_handled) return;
-    final link = parseTalaashDeepLink(raw);
-    if (link == null || !link.isProfile) {
+    final link = profileDeepLinkFromQr(raw);
+    if (link == null) {
       setState(
         () => _error =
             'This is not a Talaash profile QR code. Scan a profile QR from Talaash.',
