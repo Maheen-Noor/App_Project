@@ -1318,7 +1318,9 @@ class TalaashStore extends ChangeNotifier {
                 d['verificationRequestedAt'],
               ),
               accountCreatedAt: _timestampToDate(d['createdAt']),
-              email: d['email'] as String? ?? '',
+              // Email/phone are private docs, loaded on demand
+              // by loadMemberContact under the owner's privacy.
+              email: old?.email ?? '',
               education: profileEntriesFrom(d['education']),
               certificates: profileEntriesFrom(d['certificates']),
               achievements: profileEntriesFrom(d['achievements']),
@@ -1340,7 +1342,7 @@ class TalaashStore extends ChangeNotifier {
               contactPrivacy: ContactPrivacy.fromValue(
                 d['contactPrivacy'],
               ).value,
-              phone: d['phone'] as String? ?? '',
+              phone: old?.phone ?? '',
               showPhone: d['showPhone'] == true,
               searchAppearances: (d['searchAppearances'] as num?)?.toInt() ?? 0,
               featured: profileEntriesFrom(d['featured']),
@@ -1666,7 +1668,8 @@ class TalaashStore extends ChangeNotifier {
       final profile = await _users.fetchProfile(uid);
       if (profile == null || _uid != uid) return;
       name = profile['name'] as String? ?? name;
-      email = profile['email'] as String? ?? email;
+      final legacyEmail = profile['email'] as String? ?? '';
+      if (legacyEmail.isNotEmpty) email = legacyEmail;
       role = profile['role'] as String? ?? role;
       about = profile['about'] as String? ?? about;
       skills = profile['skills'] as String? ?? skills;
@@ -1724,8 +1727,12 @@ class TalaashStore extends ChangeNotifier {
       contactPrivacy = ContactPrivacy.fromValue(
         profile['contactPrivacy'],
       ).value;
-      phone = profile['phone'] as String? ?? '';
+      final legacyPhone = profile['phone'] as String? ?? '';
+      phone = legacyPhone;
       showPhone = profile['showPhone'] == true;
+      // Migration: move legacy public email/phone into private
+      // docs and clear the public fields, then read private values.
+      unawaited(_migrateAndLoadContact(uid, legacyEmail, legacyPhone));
       mySearchAppearances =
           (profile['searchAppearances'] as num?)?.toInt() ?? 0;
       featured = profileEntriesFrom(profile['featured']);
@@ -1776,6 +1783,50 @@ class TalaashStore extends ChangeNotifier {
   /// after the profile confirms role == 'admin' (assigned manually in
   /// Firebase Console: users/{uid}.role = 'admin'); firestore.rules
   /// rejects this query for everyone else.
+  Future<void> _migrateAndLoadContact(
+    String uid,
+    String legacyEmail,
+    String legacyPhone,
+  ) async {
+    try {
+      if (legacyEmail.isNotEmpty || legacyPhone.isNotEmpty) {
+        await _users.savePrivateContact(
+          uid,
+          email: legacyEmail.isEmpty ? null : legacyEmail,
+          phone: legacyPhone.isEmpty ? null : legacyPhone,
+        );
+        await _users.updateProfile(uid, {'email': '', 'phone': ''});
+      }
+      final contact = await _users.fetchPrivateDoc(uid, 'contact');
+      final phoneDoc = await _users.fetchPrivateDoc(uid, 'phone');
+      if (_uid != uid) return;
+      final privateEmail = contact?['email'] as String? ?? '';
+      if (privateEmail.isNotEmpty) email = privateEmail;
+      phone = phoneDoc?['phone'] as String? ?? phone;
+      notifyListeners();
+    } catch (_) {}
+  }
+
+  final Set<String> _contactLoadedFor = {};
+
+  /// Loads a member's email/phone from their private docs. Rules
+  /// deny the read when the owner's contactPrivacy (and showPhone
+  /// for phone) does not allow this viewer; denial just leaves the
+  /// fields empty.
+  Future<void> loadMemberContact(TMember m) async {
+    final uid = m.uid;
+    if (uid == null || uid.isEmpty || !_contactLoadedFor.add(uid)) return;
+    try {
+      final contact = await _users.fetchPrivateDoc(uid, 'contact');
+      m.email = contact?['email'] as String? ?? m.email;
+    } catch (_) {}
+    try {
+      final phoneDoc = await _users.fetchPrivateDoc(uid, 'phone');
+      m.phone = phoneDoc?['phone'] as String? ?? m.phone;
+    } catch (_) {}
+    notifyListeners();
+  }
+
   Future<void> _loadPayout(String uid) async {
     try {
       final doc = await FirebaseFirestore.instance
@@ -1928,6 +1979,9 @@ class TalaashStore extends ChangeNotifier {
     if (nextShowPhone != null) showPhone = nextShowPhone;
     final uid = _uid;
     if (uid != null) {
+      if (nextPhone != null) {
+        _write(_users.savePrivateContact(uid, phone: nextPhone));
+      }
       _write(
         _users.updateProfile(uid, {
           'name': nextName,
@@ -1965,7 +2019,6 @@ class TalaashStore extends ChangeNotifier {
             'experience': [for (final e in nextExperience) e.toMap()],
           if (nextInterests != null) 'interests': nextInterests,
           if (nextContactPrivacy != null) 'contactPrivacy': contactPrivacy,
-          if (nextPhone != null) 'phone': nextPhone,
           if (nextShowPhone != null) 'showPhone': nextShowPhone,
         }),
       );

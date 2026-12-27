@@ -222,6 +222,21 @@ service cloud.firestore {
     function counterStep(field, step) {
       return request.resource.data.get(field, 0) == resource.data.get(field, 0) + step;
     }
+    // Accepted connection between the viewer and userId.
+    function connectedTo(userId) {
+      return signedIn()
+        && exists(/databases/$(database)/documents/connections/$(request.auth.uid < userId ? request.auth.uid + '_' + userId : userId + '_' + request.auth.uid))
+        && get(/databases/$(database)/documents/connections/$(request.auth.uid < userId ? request.auth.uid + '_' + userId : userId + '_' + request.auth.uid)).data.status == 'accepted';
+    }
+    // Owner's contactPrivacy gate for private contact docs.
+    function contactAllowed(userId) {
+      return isOwner(userId) || isAdmin()
+        || (signedIn()
+            && get(/databases/$(database)/documents/users/$(userId)).data.get('contactPrivacy', 'connections') == 'everyone')
+        || (signedIn()
+            && get(/databases/$(database)/documents/users/$(userId)).data.get('contactPrivacy', 'connections') == 'connections'
+            && connectedTo(userId));
+    }
 
     // Student + Company structure fields on users/{uid}. CGPA is
     // optional but bounded 0-4; CV sections are bounded lists;
@@ -448,9 +463,9 @@ service cloud.firestore {
             || request.resource.data.get('companyStatus', 'not_required')
                  in ['not_required', 'none'])
         && request.resource.data.get('showPhone', false) == false
-        && (!('phone' in request.resource.data)
-            || (request.resource.data.phone is string
-                && request.resource.data.phone.size() <= 20))
+        // Phone/email live in private docs, never on this
+        // signed-in-readable profile document.
+        && request.resource.data.get('phone', '') == ''
         && request.resource.data.get('premiumUntil', null) == null
         && request.resource.data.get('banned', false) == false
         && request.resource.data.get('accountStatus', 'active') != 'banned'
@@ -461,8 +476,7 @@ service cloud.firestore {
         && request.resource.data.get('searchAppearances', 0) == 0
         && (request.resource.data.get('username', '') == ''
             || usernameClaimOwned(request.resource.data.username, userId))
-        && (!('email' in request.resource.data)
-            || request.resource.data.email == request.auth.token.email)
+        && request.resource.data.get('email', '') == ''
         // No student-card URL or path at account creation: the
         // account is created first, the card is uploaded to private
         // Storage second, and only then is the path set. A public
@@ -480,7 +494,8 @@ service cloud.firestore {
         && request.resource.data.role == resource.data.role
         // Email, ban state and the admin's rejection reason are not
         // the owner's to change.
-        && request.resource.data.get('email', '') == resource.data.get('email', '')
+        && (request.resource.data.get('email', '') == resource.data.get('email', '')
+            || request.resource.data.get('email', '') == '')
         && request.resource.data.get('banned', false) == resource.data.get('banned', false)
         && request.resource.data.get('banReason', '') == resource.data.get('banReason', '')
         && request.resource.data.get('bannedBy', '') == resource.data.get('bannedBy', '')
@@ -502,10 +517,9 @@ service cloud.firestore {
         && (request.resource.data.get('studentCardUrl', '')
               == resource.data.get('studentCardUrl', '')
             || request.resource.data.get('studentCardUrl', '') == '')
-        && (!('phone' in request.resource.data)
-            || request.resource.data.phone == null
-            || (request.resource.data.phone is string
-                && request.resource.data.phone.size() <= 20))
+        && (request.resource.data.get('phone', '') == resource.data.get('phone', '')
+            || request.resource.data.get('phone', '') == ''
+            || request.resource.data.get('phone', '') == null)
         && (!('showPhone' in request.resource.data)
             || request.resource.data.showPhone is bool)
         // Users can request verification but never grant their own tick,
@@ -661,10 +675,16 @@ service cloud.firestore {
                   && request.resource.data.route.matches('/[a-z_]+')));
       }
 
-      // Private payout destination (JazzCash/Easypaisa number):
-      // owner + admin only, never on the public profile document.
+      // Private docs (payout destination, contact email, phone):
+      // never on the public profile document. Payout stays
+      // owner+admin; contact follows the owner's contactPrivacy;
+      // phone additionally requires showPhone == true.
       match /private/{docId} {
-        allow read, delete: if isOwner(userId) || isAdmin();
+        allow read: if isOwner(userId) || isAdmin()
+          || (docId == 'contact' && contactAllowed(userId))
+          || (docId == 'phone' && contactAllowed(userId)
+              && get(/databases/$(database)/documents/users/$(userId)).data.get('showPhone', false) == true);
+        allow delete: if isOwner(userId) || isAdmin();
         allow create, update: if (isOwner(userId) && !isBannedUser())
           || isAdmin();
       }
