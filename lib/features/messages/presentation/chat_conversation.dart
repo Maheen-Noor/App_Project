@@ -1,5 +1,7 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+
+import '../../calls/presentation/call_buttons.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../core/parity.dart';
 import '../../../core/theme.dart';
@@ -297,6 +299,7 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
           : 'Messages are saved to your account',
       tag: 'MESSAGES / CONVERSATION',
       actions: [
+        CallButtons(otherUid: s.activeChatOtherUid),
         IconButton(
           tooltip: 'Conversation details',
           onPressed: _showDetails,
