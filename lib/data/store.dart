@@ -2565,8 +2565,8 @@ class TalaashStore extends ChangeNotifier {
 
   /// Send a post to a person as a real chat message.
   Future<String?> sendPostToMember(TMember member, TPost p) async {
-    await startChatWith(member);
-    if (activeChatOtherUid != member.uid) {
+    final opened = await startChatWith(member);
+    if (!opened || activeChatOtherUid != member.uid) {
       return 'Could not open the conversation.';
     }
     final link = p.docId == null
@@ -3531,6 +3531,9 @@ class TalaashStore extends ChangeNotifier {
     // the receipt write fires once per new batch, not per rebuild.
     var markedSignature = '';
     _chatSub = WatchMessages(messageRepository)(thread.docId).listen((list) {
+      // A cancelled subscription can still deliver once; never let
+      // a previous thread overwrite the active conversation.
+      if (activeChatId != thread.docId) return;
       chats
         ..clear()
         ..addAll(
@@ -3573,13 +3576,25 @@ class TalaashStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> startChatWith(TMember member) async {
+  /// True only when the chat with [member] actually opened.
+  /// Callers must not navigate or send on false — the previously
+  /// active thread may belong to someone else.
+  Future<bool> startChatWith(TMember member) async {
     final uid = _uid;
-    if (uid == null || member.uid == null) return;
+    if (uid == null || member.uid == null) {
+      lastWriteError = 'Please sign in again.';
+      notifyListeners();
+      return false;
+    }
+    if (!canInteract) {
+      lastWriteError = verificationBanner;
+      notifyListeners();
+      return false;
+    }
     if (member.blocked || blockedUsers.contains(member.uid)) {
       lastWriteError = 'Messaging is blocked between you and this person.';
       notifyListeners();
-      return;
+      return false;
     }
     try {
       final chatId = await StartChat(messageRepository)(
@@ -3589,9 +3604,11 @@ class TalaashStore extends ChangeNotifier {
         otherName: member.name,
       );
       openChat(TChatThread(chatId, member.name, '', otherUid: member.uid));
+      return true;
     } catch (e) {
       lastWriteError = SmartHelper.friendlyError(e);
       notifyListeners();
+      return false;
     }
   }
 
