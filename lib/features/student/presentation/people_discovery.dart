@@ -101,6 +101,13 @@ class _PeopleDiscoveryPageState extends State<PeopleDiscoveryPage> {
               ),
           ],
           TButton(
+            'Scan profile QR',
+            outline: true,
+            icon: Icons.qr_code_scanner_outlined,
+            onTap: () => Nav.go(context, 'qr_scan'),
+          ),
+          space,
+          TButton(
             'Manage my connections',
             outline: true,
             icon: Icons.people_outline,

@@ -74,6 +74,7 @@ import '../features/marketplace/presentation/seller_dashboard_page.dart';
 import '../features/marketplace/presentation/briefs_page.dart';
 import '../features/verification/presentation/verification_page.dart';
 import '../features/student/presentation/profile_deep_link.dart';
+import '../features/student/presentation/qr_scan_page.dart';
 import 'deep_link.dart';
 
 class ScreenEntry {
@@ -602,6 +603,13 @@ class Nav {
       'student',
       Icons.link_outlined,
       (ctx) => const ProfileDeepLinkPage(),
+    ),
+    ScreenEntry(
+      'qr_scan',
+      'Scan Profile QR',
+      'student',
+      Icons.qr_code_scanner_outlined,
+      (ctx) => const QrScanPage(),
     ),
     ScreenEntry(
       'marketplace_briefs',
