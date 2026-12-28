@@ -769,6 +769,7 @@ service cloud.firestore {
         && request.resource.data.status == 'invited'
         && request.resource.data.requestedAt == null
         && request.resource.data.statusBeforeRequest == null
+        && request.resource.data.reminderSentAt == null
         && request.resource.data.createdAt == request.time
         && request.resource.data.updatedAt == request.time
         && exists(/databases/$(database)/documents/users/$(request.auth.uid))
@@ -777,7 +778,44 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/users/$(request.resource.data.studentId))
         && get(/databases/$(database)/documents/users/$(request.resource.data.studentId))
              .data.get('role', '') == 'student';
-      allow update, delete: if false;
+      allow update: if canInteract()
+        && resource.data.studentId == request.auth.uid
+        && resource.data.status == 'invited'
+        && changedOnly(['status', 'updatedAt'])
+        && request.resource.data.status in ['accepted', 'declined']
+        && request.resource.data.updatedAt == request.time;
+      allow update: if canInteract()
+        && resource.data.studentId == request.auth.uid
+        && resource.data.status in ['invited', 'accepted']
+        && changedOnly([
+          'status', 'requestedAt', 'statusBeforeRequest', 'updatedAt'
+        ])
+        && request.resource.data.status == 'reschedule_requested'
+        && request.resource.data.requestedAt is timestamp
+        && request.resource.data.requestedAt > request.time
+        && request.resource.data.statusBeforeRequest == resource.data.status
+        && request.resource.data.updatedAt == request.time;
+      allow update: if canWrite()
+        && resource.data.companyId == request.auth.uid
+        && resource.data.status == 'reschedule_requested'
+        && changedOnly([
+          'status', 'scheduledAt', 'requestedAt',
+          'statusBeforeRequest', 'updatedAt'
+        ])
+        && request.resource.data.updatedAt == request.time
+        && (
+          (request.resource.data.status == 'accepted'
+            && request.resource.data.scheduledAt == resource.data.requestedAt
+            && request.resource.data.scheduledAt > request.time
+            && request.resource.data.requestedAt == null
+            && request.resource.data.statusBeforeRequest == null)
+          || (request.resource.data.status == resource.data.statusBeforeRequest
+            && request.resource.data.status in ['invited', 'accepted']
+            && request.resource.data.scheduledAt == resource.data.scheduledAt
+            && request.resource.data.requestedAt == null
+            && request.resource.data.statusBeforeRequest == null)
+        );
+      allow delete: if false;
     }
 
     // Client projects.

@@ -229,15 +229,54 @@ class _CompanyInterviewsPageState extends State<CompanyInterviewsPage> {
                 children: [
                   for (final interview in interviews)
                     TCard(
-                      child: ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: Text(interview.studentName),
-                        subtitle: Text(
-                          '${_dateLabelFor(context, interview.scheduledAt)} · '
-                          '${_timeLabelFor(context, interview.scheduledAt)} · '
-                          '${interview.status.replaceAll('_', ' ')}',
-                        ),
-                        leading: const Icon(Icons.event_outlined),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            title: Text(interview.studentName),
+                            subtitle: Text(
+                              '${_dateLabelFor(context, interview.scheduledAt)} · '
+                              '${_timeLabelFor(context, interview.scheduledAt)} · '
+                              '${interview.status.replaceAll('_', ' ')}',
+                            ),
+                            leading: const Icon(Icons.event_outlined),
+                          ),
+                          if (interview.status ==
+                                  InterviewStatus.rescheduleRequested &&
+                              interview.requestedAt != null) ...[
+                            secondary(
+                              'Requested time: '
+                              '${_dateLabelFor(context, interview.requestedAt!)} · '
+                              '${_timeLabelFor(context, interview.requestedAt!)}',
+                            ),
+                            Wrap(
+                              spacing: 8,
+                              children: [
+                                FilledButton(
+                                  onPressed: _sending
+                                      ? null
+                                      : () => _respondToRequest(
+                                            store.uid!,
+                                            interview,
+                                            approve: true,
+                                          ),
+                                  child: const Text('Approve new time'),
+                                ),
+                                OutlinedButton(
+                                  onPressed: _sending
+                                      ? null
+                                      : () => _respondToRequest(
+                                            store.uid!,
+                                            interview,
+                                            approve: false,
+                                          ),
+                                  child: const Text('Decline request'),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ],
                       ),
                     ),
                 ],
@@ -255,4 +294,28 @@ class _CompanyInterviewsPageState extends State<CompanyInterviewsPage> {
       MaterialLocalizations.of(context).formatTimeOfDay(
         TimeOfDay.fromDateTime(date.toLocal()),
       );
+
+  Future<void> _respondToRequest(
+    String companyId,
+    Interview interview, {
+    required bool approve,
+  }) async {
+    setState(() => _sending = true);
+    try {
+      await _viewModel.respondToTimeRequest(
+        interviewId: interview.id,
+        companyId: companyId,
+        approve: approve,
+      );
+      if (mounted) {
+        _showMessage(
+          approve ? 'New interview time approved.' : 'Time request declined.',
+        );
+      }
+    } catch (error) {
+      if (mounted) _showMessage('Could not update time request: $error');
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
 }
