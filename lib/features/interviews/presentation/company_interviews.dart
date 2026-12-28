@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/router.dart';
 import '../../../data/store.dart';
 import '../../../shared/widgets/pieces.dart';
 import '../../../shared/widgets/states.dart';
@@ -196,6 +197,12 @@ class _CompanyInterviewsPageState extends State<CompanyInterviewsPage> {
               ],
             ],
           ),
+        ),
+        TButton(
+          'Interview history',
+          outline: true,
+          icon: Icons.history_outlined,
+          onTap: () => Nav.go(context, 'interview_history'),
         ),
         sectionHeader('Your interview invites'),
         if (store.uid == null)

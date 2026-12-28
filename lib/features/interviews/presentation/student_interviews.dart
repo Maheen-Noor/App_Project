@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/router.dart';
 import '../../../data/store.dart';
 import '../../../shared/widgets/pieces.dart';
 import '../../../shared/widgets/states.dart';
@@ -114,6 +115,12 @@ class _StudentInterviewsPageState extends State<StudentInterviewsPage> {
       subtitle: 'Review invitations and respond or suggest another time.',
       tag: 'STUDENT / INTERVIEWS',
       children: [
+        TButton(
+          'Interview history',
+          outline: true,
+          icon: Icons.history_outlined,
+          onTap: () => Nav.go(context, 'interview_history'),
+        ),
         if (store.uid == null)
           const EmptyState(
             icon: Icons.event_busy_outlined,

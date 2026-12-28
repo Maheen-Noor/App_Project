@@ -49,6 +49,7 @@ import '../features/client/presentation/client_profile.dart';
 import '../features/applications/presentation/hiring_workspace.dart';
 import '../features/interviews/presentation/company_interviews.dart';
 import '../features/interviews/presentation/student_interviews.dart';
+import '../features/interviews/presentation/interview_history.dart';
 import '../features/client/presentation/payments_overview.dart';
 import '../features/payments/presentation/manual_payment_page.dart';
 import '../features/admin/presentation/admin_dashboard.dart';
@@ -423,6 +424,13 @@ class Nav {
       'student',
       Icons.event_available_outlined,
       (ctx) => const StudentInterviewsPage(),
+    ),
+    ScreenEntry(
+      'interview_history',
+      'Interview History',
+      'student',
+      Icons.history_outlined,
+      (ctx) => const InterviewHistoryPage(),
     ),
     ScreenEntry(
       'payments_overview',
