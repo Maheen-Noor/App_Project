@@ -171,9 +171,13 @@ class _StudentInterviewsPageState extends State<StudentInterviewsPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            interview.companyName,
-            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(
+              interview.companyName,
+              style: const TextStyle(fontWeight: FontWeight.w800),
+            ),
+            onTap: () => Nav.open(context, 'interview_detail', interview),
           ),
           const SizedBox(height: 4),
           Text(

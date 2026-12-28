@@ -246,6 +246,11 @@ class _CompanyInterviewsPageState extends State<CompanyInterviewsPage> {
                               '${interview.status.replaceAll('_', ' ')}',
                             ),
                             leading: const Icon(Icons.event_outlined),
+                            onTap: () => Nav.open(
+                              context,
+                              'interview_detail',
+                              interview,
+                            ),
                           ),
                           if (interview.status ==
                                   InterviewStatus.rescheduleRequested &&

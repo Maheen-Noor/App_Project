@@ -50,6 +50,8 @@ import '../features/applications/presentation/hiring_workspace.dart';
 import '../features/interviews/presentation/company_interviews.dart';
 import '../features/interviews/presentation/student_interviews.dart';
 import '../features/interviews/presentation/interview_history.dart';
+import '../features/interviews/presentation/interview_detail.dart';
+import '../features/interviews/domain/interview.dart';
 import '../features/client/presentation/payments_overview.dart';
 import '../features/payments/presentation/manual_payment_page.dart';
 import '../features/admin/presentation/admin_dashboard.dart';
@@ -431,6 +433,20 @@ class Nav {
       'student',
       Icons.history_outlined,
       (ctx) => const InterviewHistoryPage(),
+    ),
+    ScreenEntry(
+      'interview_detail',
+      'Interview Details',
+      'student',
+      Icons.event_note_outlined,
+      (ctx) {
+        final interview = ModalRoute.of(ctx)?.settings.arguments;
+        return interview is Interview
+            ? InterviewDetailPage(interview: interview)
+            : const Scaffold(
+                body: Center(child: Text('Interview details are unavailable.')),
+              );
+      },
     ),
     ScreenEntry(
       'payments_overview',
