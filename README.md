@@ -211,6 +211,11 @@ The full explanation and data-flow diagram are in
   sender triggered by notification documents. Deploying the sender
   needs the Firebase Blaze plan (or any always-on backend); until
   then in-app notifications work and pushes do not send.
+- **Interview scheduling**: invites, responses and clash checks use
+  the authenticated `manageInterview` Cloud Function. The scheduled
+  `sendInterviewReminders` function writes 24-hour reminders for
+  accepted interviews; deploy Cloud Functions on Blaze to enable both
+  server-side scheduling and push reminders.
 - **Automated JazzCash/Easypaisa gateway**: `MerchantWalletGateway`
   is ready behind a backend URL
   (`--dart-define=JAZZCASH_BACKEND_URL=...`). Activation needs a

@@ -14,6 +14,7 @@
 // Firestore listener — no code change to the app is needed.
 const {onDocumentCreated} = require("firebase-functions/v2/firestore");
 const {onRequest} = require("firebase-functions/v2/https");
+const {onSchedule} = require("firebase-functions/v2/scheduler");
 const {initializeApp} = require("firebase-admin/app");
 const {getAuth} = require("firebase-admin/auth");
 const {FieldValue, Timestamp, getFirestore} =
@@ -66,6 +67,28 @@ class InterviewRequestError extends Error {
     super(message);
     this.status = status;
   }
+}
+
+function addInterviewNotification(
+  transaction,
+  uid,
+  {title, route, actorId, actorName, type},
+) {
+  const ref = getFirestore()
+    .collection("users")
+    .doc(uid)
+    .collection("notifications")
+    .doc();
+  transaction.set(ref, {
+    title,
+    route,
+    actorId,
+    actorName,
+    actorPhoto: null,
+    type,
+    read: false,
+    createdAt: FieldValue.serverTimestamp(),
+  });
 }
 
 function requestDate(value, field) {
@@ -218,6 +241,13 @@ exports.manageInterview = onRequest(
             createdAt: FieldValue.serverTimestamp(),
             updatedAt: FieldValue.serverTimestamp(),
           });
+          addInterviewNotification(transaction, studentId, {
+            title: `${profileName(company)} invited you to an interview.`,
+            route: "/student_interviews",
+            actorId: uid,
+            actorName: profileName(company),
+            type: "interview_invite",
+          });
         });
         res.status(201).json({id: interviewRef.id});
         return;
@@ -244,7 +274,7 @@ exports.manageInterview = onRequest(
         }
         const userSnap = await transaction.get(db.collection("users").doc(uid));
         const role = uid === interview.companyId ? "client" : "student";
-        requireProfile(userSnap, role);
+        const profile = requireProfile(userSnap, role);
         const schedules = await lockParticipants(transaction, participants);
         const updatedAt = FieldValue.serverTimestamp();
 
@@ -270,6 +300,15 @@ exports.manageInterview = onRequest(
             status: body.status,
             updatedAt,
           });
+          addInterviewNotification(transaction, interview.companyId, {
+            title: `${profileName(profile)} ${body.status} the interview invite.`,
+            route: "/company_interviews",
+            actorId: uid,
+            actorName: profileName(profile),
+            type: body.status === "accepted"
+              ? "interview_accepted"
+              : "interview_declined",
+          });
         } else if (body.action === "request_time") {
           if (role !== "student" ||
               !["invited", "accepted"].includes(interview.status)) {
@@ -294,6 +333,13 @@ exports.manageInterview = onRequest(
             requestedAt: Timestamp.fromDate(requestedAt),
             statusBeforeRequest: interview.status,
             updatedAt,
+          });
+          addInterviewNotification(transaction, interview.companyId, {
+            title: `${profileName(profile)} requested another interview time.`,
+            route: "/company_interviews",
+            actorId: uid,
+            actorName: profileName(profile),
+            type: "interview_reschedule_requested",
           });
         } else if (body.action === "respond_time") {
           if (role !== "client" ||
@@ -334,6 +380,17 @@ exports.manageInterview = onRequest(
             statusBeforeRequest: null,
             updatedAt,
           });
+          addInterviewNotification(transaction, interview.studentId, {
+            title: approve
+              ? "The company approved your new interview time."
+              : "The company declined your new interview time.",
+            route: "/student_interviews",
+            actorId: uid,
+            actorName: profileName(profile),
+            type: approve
+              ? "interview_reschedule_approved"
+              : "interview_reschedule_declined",
+          });
         } else {
           throw new InterviewRequestError(400, "Unknown interview action.");
         }
@@ -347,6 +404,57 @@ exports.manageInterview = onRequest(
         error: status >= 500
           ? "Interview could not be updated. Please try again."
           : error.message,
+      });
+    }
+  },
+);
+
+exports.sendInterviewReminders = onSchedule(
+  {schedule: "every 15 minutes", timeZone: "UTC"},
+  async () => {
+    const db = getFirestore();
+    const now = new Date();
+    const windowStart = Timestamp.fromDate(
+      new Date(now.getTime() + 23.75 * 60 * 60 * 1000),
+    );
+    const windowEnd = Timestamp.fromDate(
+      new Date(now.getTime() + 24.25 * 60 * 60 * 1000),
+    );
+    const upcoming = await db.collection("interviews")
+      .where("scheduledAt", ">=", windowStart)
+      .where("scheduledAt", "<=", windowEnd)
+      .get();
+
+    for (const candidate of upcoming.docs) {
+      await db.runTransaction(async (transaction) => {
+        const snapshot = await transaction.get(candidate.ref);
+        if (!snapshot.exists) return;
+        const interview = snapshot.data();
+        if (interview.status !== "accepted" || interview.reminderSentAt) return;
+        const scheduledAt = dateFromFirestore(interview.scheduledAt);
+        if (!scheduledAt ||
+            scheduledAt < windowStart.toDate() ||
+            scheduledAt > windowEnd.toDate()) return;
+
+        const updatedAt = FieldValue.serverTimestamp();
+        transaction.update(candidate.ref, {
+          reminderSentAt: updatedAt,
+          updatedAt,
+        });
+        addInterviewNotification(transaction, interview.studentId, {
+          title: `Reminder: your interview with ${interview.companyName} is in 24 hours.`,
+          route: "/student_interviews",
+          actorId: interview.companyId,
+          actorName: interview.companyName,
+          type: "interview_reminder",
+        });
+        addInterviewNotification(transaction, interview.companyId, {
+          title: `Reminder: your interview with ${interview.studentName} is in 24 hours.`,
+          route: "/company_interviews",
+          actorId: interview.studentId,
+          actorName: interview.studentName,
+          type: "interview_reminder",
+        });
       });
     }
   },
