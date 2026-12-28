@@ -578,7 +578,6 @@ class _TPageState extends State<TPage> {
                           offset: const Offset(0, 14),
                         ),
                       ],
-                      ),
                     ),
                     child: Stack(
                       children: [
