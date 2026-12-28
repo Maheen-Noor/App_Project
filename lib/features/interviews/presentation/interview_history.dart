@@ -17,12 +17,15 @@ class InterviewHistoryPage extends StatefulWidget {
 }
 
 class _InterviewHistoryPageState extends State<InterviewHistoryPage> {
+  final _searchController = TextEditingController();
+  String _statusFilter = 'all';
   late final _viewModel = InterviewViewModel(
     InterviewRepositoryImpl(InterviewFirestoreDatasource()),
   );
 
   @override
   void dispose() {
+    _searchController.dispose();
     _viewModel.dispose();
     super.dispose();
   }
@@ -47,6 +50,37 @@ class _InterviewHistoryPageState extends State<InterviewHistoryPage> {
           : 'Review your interview invitations and responses.',
       tag: '${isCompany ? 'COMPANY' : 'STUDENT'} / INTERVIEW HISTORY',
       children: [
+        TextField(
+          controller: _searchController,
+          decoration: const InputDecoration(
+            labelText: 'Search interviews',
+            hintText: 'Company or student',
+            prefixIcon: Icon(Icons.search),
+            border: OutlineInputBorder(),
+          ),
+          onChanged: (_) => setState(() {}),
+        ),
+        const SizedBox(height: 10),
+        DropdownButtonFormField<String>(
+          value: _statusFilter,
+          decoration: const InputDecoration(
+            labelText: 'Filter by status',
+            border: OutlineInputBorder(),
+          ),
+          items: const [
+            DropdownMenuItem(value: 'all', child: Text('All statuses')),
+            DropdownMenuItem(value: 'invited', child: Text('Invited')),
+            DropdownMenuItem(value: 'accepted', child: Text('Accepted')),
+            DropdownMenuItem(value: 'declined', child: Text('Declined')),
+            DropdownMenuItem(
+              value: 'reschedule_requested',
+              child: Text('Reschedule requested'),
+            ),
+            DropdownMenuItem(value: 'cancelled', child: Text('Cancelled')),
+          ],
+          onChanged: (value) => setState(() => _statusFilter = value ?? 'all'),
+        ),
+        const SizedBox(height: 10),
         TButton(
           'Reminder settings',
           outline: true,
@@ -72,6 +106,16 @@ class _InterviewHistoryPageState extends State<InterviewHistoryPage> {
               }
               final interviews = [...?snapshot.data]
                 ..sort((a, b) => b.scheduledAt.compareTo(a.scheduledAt));
+              final query = _searchController.text.trim().toLowerCase();
+              final filtered = interviews.where((interview) {
+                final participantName = isCompany
+                    ? interview.studentName
+                    : interview.companyName;
+                return (_statusFilter == 'all' ||
+                        interview.status == _statusFilter) &&
+                    (query.isEmpty ||
+                        participantName.toLowerCase().contains(query));
+              }).toList();
               if (snapshot.connectionState == ConnectionState.waiting &&
                   interviews.isEmpty) {
                 return const SkeletonList(count: 2);
@@ -88,9 +132,21 @@ class _InterviewHistoryPageState extends State<InterviewHistoryPage> {
                   ),
                 );
               }
+              if (filtered.isEmpty) {
+                return EmptyState(
+                  icon: Icons.search_off_outlined,
+                  title: 'No matching interviews',
+                  message: 'Try another name or status filter.',
+                  ctaLabel: 'Clear filters',
+                  onCta: () => setState(() {
+                    _searchController.clear();
+                    _statusFilter = 'all';
+                  }),
+                );
+              }
               return Column(
                 children: [
-                  for (final interview in interviews)
+                  for (final interview in filtered)
                     TCard(
                       child: ListTile(
                         contentPadding: EdgeInsets.zero,
