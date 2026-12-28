@@ -150,18 +150,27 @@ class _InterviewDetailPageState extends State<InterviewDetailPage> {
         ),
         if (widget.interview.status != InterviewStatus.cancelled &&
             widget.interview.status != InterviewStatus.declined)
-          TButton(
-            'Add to calendar',
-            outline: true,
-            icon: Icons.calendar_month_outlined,
-            onTap: _addToCalendar,
+          Semantics(
+            button: true,
+            label: 'Add this interview to your calendar',
+            child: TButton(
+              'Add to calendar',
+              outline: true,
+              icon: Icons.calendar_month_outlined,
+              onTap: _addToCalendar,
+            ),
           ),
         if (Interview.activeStatuses.contains(widget.interview.status))
-          TButton(
-            _cancelling ? 'Cancelling...' : 'Cancel interview',
-            icon: Icons.event_busy_outlined,
-            onTap: _cancelling ? () {} : _cancel,
-            color: Colors.red,
+          Semantics(
+            button: true,
+            label: 'Cancel interview with '
+                '${isCompany ? widget.interview.studentName : widget.interview.companyName}',
+            child: TButton(
+              _cancelling ? 'Cancelling...' : 'Cancel interview',
+              icon: Icons.event_busy_outlined,
+              onTap: _cancelling ? () {} : _cancel,
+              color: Colors.red,
+            ),
           ),
       ],
     );

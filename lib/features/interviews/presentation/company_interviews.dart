@@ -187,18 +187,24 @@ class _CompanyInterviewsPageState extends State<CompanyInterviewsPage> {
               Row(
                 children: [
                   Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: _pickDate,
-                      icon: const Icon(Icons.calendar_today_outlined),
-                      label: Text(_dateLabel(context)),
+                    child: Tooltip(
+                      message: 'Choose interview date',
+                      child: OutlinedButton.icon(
+                        onPressed: _pickDate,
+                        icon: const Icon(Icons.calendar_today_outlined),
+                        label: Text(_dateLabel(context)),
+                      ),
                     ),
                   ),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: _pickTime,
-                      icon: const Icon(Icons.schedule_outlined),
-                      label: Text(_timeLabel(context)),
+                    child: Tooltip(
+                      message: 'Choose interview time',
+                      child: OutlinedButton.icon(
+                        onPressed: _pickTime,
+                        icon: const Icon(Icons.schedule_outlined),
+                        label: Text(_timeLabel(context)),
+                      ),
                     ),
                   ),
                 ],
@@ -258,60 +264,68 @@ class _CompanyInterviewsPageState extends State<CompanyInterviewsPage> {
               return Column(
                 children: [
                   for (final interview in interviews)
-                    TCard(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          ListTile(
-                            contentPadding: EdgeInsets.zero,
-                            title: Text(interview.studentName),
-                            subtitle: Text(
-                              '${_dateLabelFor(context, interview.scheduledAt)} · '
-                              '${_timeLabelFor(context, interview.scheduledAt)}',
+                    Semantics(
+                      container: true,
+                      label:
+                          'Interview with ${interview.studentName}. '
+                          '${_dateLabelFor(context, interview.scheduledAt)} '
+                          'at ${_timeLabelFor(context, interview.scheduledAt)}. '
+                          'Status: ${interview.status.replaceAll('_', ' ')}.',
+                      child: TCard(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            ListTile(
+                              contentPadding: EdgeInsets.zero,
+                              title: Text(interview.studentName),
+                              subtitle: Text(
+                                '${_dateLabelFor(context, interview.scheduledAt)} · '
+                                '${_timeLabelFor(context, interview.scheduledAt)}',
+                              ),
+                              leading: const Icon(Icons.event_outlined),
+                              trailing: InterviewStatusBadge(
+                                status: interview.status,
+                              ),
+                              onTap: () => Nav.open(
+                                context,
+                                'interview_detail',
+                                interview,
+                              ),
                             ),
-                            leading: const Icon(Icons.event_outlined),
-                            trailing: InterviewStatusBadge(
-                              status: interview.status,
-                            ),
-                            onTap: () => Nav.open(
-                              context,
-                              'interview_detail',
-                              interview,
-                            ),
-                          ),
-                          if (interview.status ==
-                                  InterviewStatus.rescheduleRequested &&
-                              interview.requestedAt != null) ...[
-                            secondary(
-                              'Requested time: '
-                              '${_dateLabelFor(context, interview.requestedAt!)} · '
-                              '${_timeLabelFor(context, interview.requestedAt!)}',
-                            ),
-                            Wrap(
-                              spacing: 8,
-                              children: [
-                                FilledButton(
-                                  onPressed: _sending
-                                      ? null
-                                      : () => _respondToRequest(
-                                            interview,
-                                            approve: true,
-                                          ),
-                                  child: const Text('Approve new time'),
-                                ),
-                                OutlinedButton(
-                                  onPressed: _sending
-                                      ? null
-                                      : () => _respondToRequest(
-                                            interview,
-                                            approve: false,
-                                          ),
-                                  child: const Text('Decline request'),
-                                ),
-                              ],
-                            ),
+                            if (interview.status ==
+                                    InterviewStatus.rescheduleRequested &&
+                                interview.requestedAt != null) ...[
+                              secondary(
+                                'Requested time: '
+                                '${_dateLabelFor(context, interview.requestedAt!)} · '
+                                '${_timeLabelFor(context, interview.requestedAt!)}',
+                              ),
+                              Wrap(
+                                spacing: 8,
+                                children: [
+                                  FilledButton(
+                                    onPressed: _sending
+                                        ? null
+                                        : () => _respondToRequest(
+                                              interview,
+                                              approve: true,
+                                            ),
+                                    child: const Text('Approve new time'),
+                                  ),
+                                  OutlinedButton(
+                                    onPressed: _sending
+                                        ? null
+                                        : () => _respondToRequest(
+                                              interview,
+                                              approve: false,
+                                            ),
+                                    child: const Text('Decline request'),
+                                  ),
+                                ],
+                              ),
+                            ],
                           ],
-                        ],
+                        ),
                       ),
                     ),
                 ],

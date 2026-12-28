@@ -169,22 +169,31 @@ class _InterviewHistoryPageState extends State<InterviewHistoryPage> {
               return Column(
                 children: [
                   for (final interview in filtered)
-                    TCard(
-                      child: ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        leading: const Icon(Icons.event_note_outlined),
-                        title: Text(
-                          isCompany
-                              ? interview.studentName
-                              : interview.companyName,
-                        ),
-                        subtitle: Text(
-                          '${_dateLabel(context, interview.scheduledAt)} · '
-                          '${_timeLabel(context, interview.scheduledAt)}',
-                        ),
-                        isThreeLine: true,
-                        trailing: InterviewStatusBadge(
-                          status: interview.status,
+                    Semantics(
+                      container: true,
+                      label:
+                          'Interview with '
+                          '${isCompany ? interview.studentName : interview.companyName}. '
+                          '${_dateLabel(context, interview.scheduledAt)} '
+                          'at ${_timeLabel(context, interview.scheduledAt)}. '
+                          'Status: ${interview.status.replaceAll('_', ' ')}.',
+                      child: TCard(
+                        child: ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: const Icon(Icons.event_note_outlined),
+                          title: Text(
+                            isCompany
+                                ? interview.studentName
+                                : interview.companyName,
+                          ),
+                          subtitle: Text(
+                            '${_dateLabel(context, interview.scheduledAt)} · '
+                            '${_timeLabel(context, interview.scheduledAt)}',
+                          ),
+                          isThreeLine: true,
+                          trailing: InterviewStatusBadge(
+                            status: interview.status,
+                          ),
                         ),
                       ),
                     ),

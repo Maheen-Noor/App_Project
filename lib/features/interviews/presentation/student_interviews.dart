@@ -227,31 +227,43 @@ class _StudentInterviewsPageState extends State<StudentInterviewsPage> {
               runSpacing: 8,
               children: [
                 if (interview.status == InterviewStatus.invited)
-                  FilledButton(
-                    onPressed: _busy
-                        ? null
-                        : () => _respond(
-                              interview,
-                              InterviewStatus.accepted,
-                            ),
-                    child: const Text('Accept'),
+                  Semantics(
+                    button: true,
+                    label: 'Accept interview invitation from ${interview.companyName}',
+                    child: FilledButton(
+                      onPressed: _busy
+                          ? null
+                          : () => _respond(
+                                interview,
+                                InterviewStatus.accepted,
+                              ),
+                      child: const Text('Accept'),
+                    ),
                   ),
                 if (interview.status == InterviewStatus.invited)
-                  OutlinedButton(
+                  Semantics(
+                    button: true,
+                    label: 'Decline interview invitation from ${interview.companyName}',
+                    child: OutlinedButton(
+                      onPressed: _busy
+                          ? null
+                          : () => _respond(
+                                interview,
+                                InterviewStatus.declined,
+                              ),
+                      child: const Text('Decline'),
+                    ),
+                  ),
+                Semantics(
+                  button: true,
+                  label: 'Request another interview time with ${interview.companyName}',
+                  child: OutlinedButton.icon(
                     onPressed: _busy
                         ? null
-                        : () => _respond(
-                              interview,
-                              InterviewStatus.declined,
-                            ),
-                    child: const Text('Decline'),
+                        : () => _requestTime(interview),
+                    icon: const Icon(Icons.schedule_outlined),
+                    label: const Text('Request another time'),
                   ),
-                OutlinedButton.icon(
-                  onPressed: _busy
-                      ? null
-                      : () => _requestTime(interview),
-                  icon: const Icon(Icons.schedule_outlined),
-                  label: const Text('Request another time'),
                 ),
               ],
             ),
