@@ -41,7 +41,7 @@ class InterviewModel extends Interview {
     'companyName': companyName,
     'studentId': studentId,
     'studentName': studentName,
-    'scheduledAt': Timestamp.fromDate(scheduledAt),
+    'scheduledAt': Timestamp.fromDate(scheduledAt.toUtc()),
     'status': status,
     'requestedAt': _timestamp(requestedAt),
     'statusBeforeRequest': statusBeforeRequest,
@@ -52,8 +52,8 @@ class InterviewModel extends Interview {
   };
 
   static DateTime? _date(Object? value) {
-    if (value is Timestamp) return value.toDate();
-    if (value is DateTime) return value;
+    if (value is Timestamp) return value.toDate().toUtc();
+    if (value is DateTime) return value.toUtc();
     return null;
   }
 
@@ -62,5 +62,5 @@ class InterviewModel extends Interview {
       (throw FormatException('Interview $field must be a Firestore timestamp.'));
 
   static Timestamp? _timestamp(DateTime? value) =>
-      value == null ? null : Timestamp.fromDate(value);
+      value == null ? null : Timestamp.fromDate(value.toUtc());
 }
