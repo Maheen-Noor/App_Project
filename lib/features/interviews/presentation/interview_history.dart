@@ -7,6 +7,7 @@ import '../../../shared/widgets/states.dart';
 import '../data/datasources/interview_firestore_datasource.dart';
 import '../data/repositories/interview_repository_impl.dart';
 import '../domain/interview.dart';
+import 'interview_load_state.dart';
 import 'interview_view_model.dart';
 
 class InterviewHistoryPage extends StatefulWidget {
@@ -19,6 +20,7 @@ class InterviewHistoryPage extends StatefulWidget {
 class _InterviewHistoryPageState extends State<InterviewHistoryPage> {
   final _searchController = TextEditingController();
   String _statusFilter = 'all';
+  int _streamGeneration = 0;
   late final _viewModel = InterviewViewModel(
     InterviewRepositoryImpl(InterviewFirestoreDatasource()),
   );
@@ -95,13 +97,15 @@ class _InterviewHistoryPageState extends State<InterviewHistoryPage> {
           )
         else
           StreamBuilder<List<Interview>>(
+            key: ValueKey(_streamGeneration),
             stream: isCompany
                 ? _viewModel.watchForCompany(uid)
                 : _viewModel.watchForStudent(uid),
             builder: (context, snapshot) {
               if (snapshot.hasError) {
-                return TCard(
-                  child: Text('Could not load interview history: ${snapshot.error}'),
+                return InterviewLoadError(
+                  message: 'Could not load interview history. Check your connection.',
+                  onRetry: () => setState(() => _streamGeneration++),
                 );
               }
               final interviews = [...?snapshot.data]
@@ -118,7 +122,7 @@ class _InterviewHistoryPageState extends State<InterviewHistoryPage> {
               }).toList();
               if (snapshot.connectionState == ConnectionState.waiting &&
                   interviews.isEmpty) {
-                return const SkeletonList(count: 2);
+                return const InterviewListLoading();
               }
               if (interviews.isEmpty) {
                 return EmptyState(

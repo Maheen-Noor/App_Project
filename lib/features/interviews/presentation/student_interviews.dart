@@ -7,6 +7,7 @@ import '../../../shared/widgets/states.dart';
 import '../data/datasources/interview_firestore_datasource.dart';
 import '../data/repositories/interview_repository_impl.dart';
 import '../domain/interview.dart';
+import 'interview_load_state.dart';
 import 'interview_view_model.dart';
 
 class StudentInterviewsPage extends StatefulWidget {
@@ -21,6 +22,7 @@ class _StudentInterviewsPageState extends State<StudentInterviewsPage> {
     InterviewRepositoryImpl(InterviewFirestoreDatasource()),
   );
   bool _busy = false;
+  int _streamGeneration = 0;
 
   @override
   void dispose() {
@@ -133,17 +135,19 @@ class _StudentInterviewsPageState extends State<StudentInterviewsPage> {
           )
         else
           StreamBuilder<List<Interview>>(
+            key: ValueKey(_streamGeneration),
             stream: _viewModel.watchForStudent(store.uid!),
             builder: (context, snapshot) {
               if (snapshot.hasError) {
-                return TCard(
-                  child: Text('Could not load interviews: ${snapshot.error}'),
+                return InterviewLoadError(
+                  message: 'Could not load interviews. Check your connection.',
+                  onRetry: () => setState(() => _streamGeneration++),
                 );
               }
               final interviews = snapshot.data ?? const <Interview>[];
               if (snapshot.connectionState == ConnectionState.waiting &&
                   interviews.isEmpty) {
-                return const SkeletonList(count: 2);
+                return const InterviewListLoading();
               }
               if (interviews.isEmpty) {
                 return EmptyState(
