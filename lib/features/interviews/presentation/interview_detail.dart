@@ -6,6 +6,7 @@ import '../../../shared/widgets/pieces.dart';
 import '../data/datasources/interview_firestore_datasource.dart';
 import '../data/repositories/interview_repository_impl.dart';
 import '../domain/interview.dart';
+import 'interview_status_badge.dart';
 import 'interview_view_model.dart';
 
 class InterviewDetailPage extends StatefulWidget {
@@ -103,8 +104,6 @@ class _InterviewDetailPageState extends State<InterviewDetailPage> {
         TalaashScope.of(context).uid == widget.interview.companyId;
     final date = widget.interview.scheduledAt.toLocal();
     final localizations = MaterialLocalizations.of(context);
-    final status = widget.interview.status.replaceAll('_', ' ');
-
     return TPage(
       title: 'Interview details',
       subtitle: 'Review the scheduled interview and its current status.',
@@ -133,7 +132,19 @@ class _InterviewDetailPageState extends State<InterviewDetailPage> {
                     '(${Interview.duration.inMinutes} minutes)',
               ),
               const Divider(height: 28),
-              _DetailRow(label: 'Status', value: status),
+              Row(
+                children: [
+                  Text(
+                    'Status',
+                    style: TextStyle(
+                      color: context.mutedColor,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const Spacer(),
+                  InterviewStatusBadge(status: widget.interview.status),
+                ],
+              ),
             ],
           ),
         ),

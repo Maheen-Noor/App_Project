@@ -8,6 +8,7 @@ import '../data/datasources/interview_firestore_datasource.dart';
 import '../data/repositories/interview_repository_impl.dart';
 import '../domain/interview.dart';
 import 'interview_load_state.dart';
+import 'interview_status_badge.dart';
 import 'interview_view_model.dart';
 
 class InterviewHistoryPage extends StatefulWidget {
@@ -162,10 +163,12 @@ class _InterviewHistoryPageState extends State<InterviewHistoryPage> {
                         ),
                         subtitle: Text(
                           '${_dateLabel(context, interview.scheduledAt)} · '
-                          '${_timeLabel(context, interview.scheduledAt)}\n'
-                          '${interview.status.replaceAll('_', ' ')}',
+                          '${_timeLabel(context, interview.scheduledAt)}',
                         ),
                         isThreeLine: true,
+                        trailing: InterviewStatusBadge(
+                          status: interview.status,
+                        ),
                       ),
                     ),
                 ],

@@ -8,6 +8,7 @@ import '../data/datasources/interview_firestore_datasource.dart';
 import '../data/repositories/interview_repository_impl.dart';
 import '../domain/interview.dart';
 import 'interview_load_state.dart';
+import 'interview_status_badge.dart';
 import 'interview_view_model.dart';
 
 class StudentInterviewsPage extends StatefulWidget {
@@ -189,9 +190,10 @@ class _StudentInterviewsPageState extends State<StudentInterviewsPage> {
           const SizedBox(height: 4),
           Text(
             '${_dateLabel(context, interview.scheduledAt)} · '
-            '${_timeLabel(context, interview.scheduledAt)} · '
-            '${interview.status.replaceAll('_', ' ')}',
+            '${_timeLabel(context, interview.scheduledAt)}',
           ),
+          const SizedBox(height: 8),
+          InterviewStatusBadge(status: interview.status),
           if (waitingForCompany && interview.requestedAt != null) ...[
             const SizedBox(height: 6),
             secondary(
