@@ -17,4 +17,6 @@ abstract class InterviewRepository {
     required bool approve,
   });
   Future<void> cancelInterview(String interviewId);
+  Future<bool> getReminderEnabled(String uid);
+  Future<void> setReminderEnabled(String uid, bool enabled);
 }

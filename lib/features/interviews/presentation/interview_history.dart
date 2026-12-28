@@ -47,6 +47,12 @@ class _InterviewHistoryPageState extends State<InterviewHistoryPage> {
           : 'Review your interview invitations and responses.',
       tag: '${isCompany ? 'COMPANY' : 'STUDENT'} / INTERVIEW HISTORY',
       children: [
+        TButton(
+          'Reminder settings',
+          outline: true,
+          icon: Icons.notifications_active_outlined,
+          onTap: () => Nav.go(context, 'interview_reminder_settings'),
+        ),
         if (uid == null)
           const EmptyState(
             icon: Icons.event_busy_outlined,

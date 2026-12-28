@@ -67,6 +67,17 @@ class InterviewFirestoreDatasource {
     await _call('cancel', {'interviewId': interviewId});
   }
 
+  Future<bool> getReminderEnabled(String uid) async {
+    final snapshot = await _db.collection('users').doc(uid).get();
+    return snapshot.data()?['interviewRemindersEnabled'] as bool? ?? true;
+  }
+
+  Future<void> setReminderEnabled(String uid, bool enabled) =>
+      _db.collection('users').doc(uid).set(
+        {'interviewRemindersEnabled': enabled},
+        SetOptions(merge: true),
+      );
+
   Future<Map<String, dynamic>> _call(
     String action,
     Map<String, Object?> payload,

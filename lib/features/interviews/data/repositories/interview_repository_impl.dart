@@ -48,4 +48,12 @@ class InterviewRepositoryImpl implements InterviewRepository {
   @override
   Future<void> cancelInterview(String interviewId) =>
       _datasource.cancelInterview(interviewId);
+
+  @override
+  Future<bool> getReminderEnabled(String uid) =>
+      _datasource.getReminderEnabled(uid);
+
+  @override
+  Future<void> setReminderEnabled(String uid, bool enabled) =>
+      _datasource.setReminderEnabled(uid, enabled);
 }

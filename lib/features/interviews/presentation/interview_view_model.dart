@@ -12,7 +12,9 @@ class InterviewViewModel extends ChangeNotifier {
     _respondToInvite = RespondToInterviewInvite(repository),
     _requestTime = RequestInterviewTime(repository),
     _respondToTimeRequest = RespondToInterviewTimeRequest(repository),
-    _cancel = CancelInterview(repository);
+    _cancel = CancelInterview(repository),
+    _getReminder = GetInterviewReminderSetting(repository),
+    _setReminder = SetInterviewReminderSetting(repository);
 
   final CreateInterview _create;
   final WatchCompanyInterviews _watchCompany;
@@ -21,6 +23,8 @@ class InterviewViewModel extends ChangeNotifier {
   final RequestInterviewTime _requestTime;
   final RespondToInterviewTimeRequest _respondToTimeRequest;
   final CancelInterview _cancel;
+  final GetInterviewReminderSetting _getReminder;
+  final SetInterviewReminderSetting _setReminder;
 
   Future<String> create(Interview interview) => _create(interview);
   Stream<List<Interview>> watchForCompany(String companyId) =>
@@ -49,4 +53,7 @@ class InterviewViewModel extends ChangeNotifier {
     approve: approve,
   );
   Future<void> cancel(String interviewId) => _cancel(interviewId);
+  Future<bool> getReminderEnabled(String uid) => _getReminder(uid);
+  Future<void> setReminderEnabled(String uid, bool enabled) =>
+      _setReminder(uid, enabled);
 }

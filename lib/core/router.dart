@@ -51,6 +51,7 @@ import '../features/interviews/presentation/company_interviews.dart';
 import '../features/interviews/presentation/student_interviews.dart';
 import '../features/interviews/presentation/interview_history.dart';
 import '../features/interviews/presentation/interview_detail.dart';
+import '../features/interviews/presentation/interview_reminder_settings.dart';
 import '../features/interviews/domain/interview.dart';
 import '../features/client/presentation/payments_overview.dart';
 import '../features/payments/presentation/manual_payment_page.dart';
@@ -447,6 +448,13 @@ class Nav {
                 body: Center(child: Text('Interview details are unavailable.')),
               );
       },
+    ),
+    ScreenEntry(
+      'interview_reminder_settings',
+      'Interview Reminders',
+      'student',
+      Icons.notifications_active_outlined,
+      (ctx) => const InterviewReminderSettingsPage(),
     ),
     ScreenEntry(
       'payments_overview',

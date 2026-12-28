@@ -406,6 +406,10 @@ exports.sendInterviewReminders = onSchedule(
         if (!snapshot.exists) return;
         const interview = snapshot.data();
         if (interview.status !== "accepted" || interview.reminderSentAt) return;
+        const [studentProfileSnap, companyProfileSnap] = await Promise.all([
+          transaction.get(db.collection("users").doc(interview.studentId)),
+          transaction.get(db.collection("users").doc(interview.companyId)),
+        ]);
         const scheduledAt = dateFromFirestore(interview.scheduledAt);
         if (!scheduledAt ||
             scheduledAt < windowStart.toDate() ||
@@ -416,20 +420,24 @@ exports.sendInterviewReminders = onSchedule(
           reminderSentAt: updatedAt,
           updatedAt,
         });
-        addInterviewNotification(transaction, interview.studentId, {
-          title: `Reminder: your interview with ${interview.companyName} is in 24 hours.`,
-          route: "/student_interviews",
-          actorId: interview.companyId,
-          actorName: interview.companyName,
-          type: "interview_reminder",
-        });
-        addInterviewNotification(transaction, interview.companyId, {
-          title: `Reminder: your interview with ${interview.studentName} is in 24 hours.`,
-          route: "/company_interviews",
-          actorId: interview.studentId,
-          actorName: interview.studentName,
-          type: "interview_reminder",
-        });
+        if (studentProfileSnap.data()?.interviewRemindersEnabled !== false) {
+          addInterviewNotification(transaction, interview.studentId, {
+            title: `Reminder: your interview with ${interview.companyName} is in 24 hours.`,
+            route: "/student_interviews",
+            actorId: interview.companyId,
+            actorName: interview.companyName,
+            type: "interview_reminder",
+          });
+        }
+        if (companyProfileSnap.data()?.interviewRemindersEnabled !== false) {
+          addInterviewNotification(transaction, interview.companyId, {
+            title: `Reminder: your interview with ${interview.studentName} is in 24 hours.`,
+            route: "/company_interviews",
+            actorId: interview.studentId,
+            actorName: interview.studentName,
+            type: "interview_reminder",
+          });
+        }
       });
     }
   },

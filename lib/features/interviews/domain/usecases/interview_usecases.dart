@@ -70,3 +70,18 @@ class CancelInterview {
   Future<void> call(String interviewId) =>
       _repository.cancelInterview(interviewId);
 }
+
+class GetInterviewReminderSetting {
+  const GetInterviewReminderSetting(this._repository);
+  final InterviewRepository _repository;
+
+  Future<bool> call(String uid) => _repository.getReminderEnabled(uid);
+}
+
+class SetInterviewReminderSetting {
+  const SetInterviewReminderSetting(this._repository);
+  final InterviewRepository _repository;
+
+  Future<void> call(String uid, bool enabled) =>
+      _repository.setReminderEnabled(uid, enabled);
+}
