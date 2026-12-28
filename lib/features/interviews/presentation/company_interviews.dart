@@ -20,12 +20,10 @@ class _CompanyInterviewsPageState extends State<CompanyInterviewsPage> {
   late final _viewModel = InterviewViewModel(
     InterviewRepositoryImpl(InterviewFirestoreDatasource()),
   );
-  late final DateTime _initialSchedule = DateTime(
-    DateTime.now().year,
-    DateTime.now().month,
-    DateTime.now().day + 1,
-    10,
-  );
+  late final DateTime _initialSchedule = () {
+    final tomorrow = DateTime.now().add(const Duration(days: 1));
+    return DateTime(tomorrow.year, tomorrow.month, tomorrow.day, 10);
+  }();
   String? _studentId;
   late DateTime _scheduledAt = _initialSchedule;
   bool _sending = false;

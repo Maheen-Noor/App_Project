@@ -52,14 +52,18 @@ class _StudentInterviewsPageState extends State<StudentInterviewsPage> {
   }
 
   Future<void> _requestTime(Interview interview) async {
-    final initial = interview.scheduledAt.isAfter(DateTime.now())
-        ? interview.scheduledAt
-        : DateTime.now().add(const Duration(days: 1));
+    final now = DateTime.now();
+    final maxDate = now.add(const Duration(days: 365));
+    final currentSchedule = interview.scheduledAt.toLocal();
+    final scheduledAt = currentSchedule.isAfter(now)
+        ? currentSchedule
+        : now.add(const Duration(days: 1));
+    final initial = scheduledAt.isAfter(maxDate) ? maxDate : scheduledAt;
     final date = await showDatePicker(
       context: context,
       initialDate: initial,
-      firstDate: DateTime.now(),
-      lastDate: DateTime.now().add(const Duration(days: 365)),
+      firstDate: DateTime(now.year, now.month, now.day),
+      lastDate: DateTime(maxDate.year, maxDate.month, maxDate.day),
     );
     if (date == null || !mounted) return;
     final time = await showTimePicker(

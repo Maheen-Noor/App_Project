@@ -20,6 +20,13 @@ const {getAuth} = require("firebase-admin/auth");
 const {FieldValue, Timestamp, getFirestore} =
   require("firebase-admin/firestore");
 const {getMessaging} = require("firebase-admin/messaging");
+const {
+  InterviewRequestError,
+  hasInterviewClash,
+  studentInviteDecision,
+  studentTimeRequest,
+  companyTimeDecision,
+} = require("./interview_logic");
 
 initializeApp();
 
@@ -54,20 +61,6 @@ exports.sendPushOnNotification = onDocumentCreated(
     }
   },
 );
-
-const interviewDurationMs = 60 * 60 * 1000;
-const activeInterviewStatuses = new Set([
-  "invited",
-  "accepted",
-  "reschedule_requested",
-]);
-
-class InterviewRequestError extends Error {
-  constructor(status, message) {
-    super(message);
-    this.status = status;
-  }
-}
 
 function addInterviewNotification(
   transaction,
@@ -114,28 +107,14 @@ function dateFromFirestore(value) {
   return value && typeof value.toDate === "function" ? value.toDate() : null;
 }
 
-function overlapsInterview(start, otherStart) {
-  return start.getTime() < otherStart.getTime() + interviewDurationMs &&
-    otherStart.getTime() < start.getTime() + interviewDurationMs;
-}
-
 function assertNoInterviewClash(start, scheduleSnapshots, excludedId) {
-  for (const snapshot of scheduleSnapshots) {
-    for (const doc of snapshot.docs) {
-      if (doc.id === excludedId) continue;
-      const interview = doc.data();
-      if (!activeInterviewStatuses.has(interview.status)) continue;
-      const times = [
-        dateFromFirestore(interview.scheduledAt),
-        dateFromFirestore(interview.requestedAt),
-      ];
-      if (times.some((time) => time && overlapsInterview(start, time))) {
-        throw new InterviewRequestError(
-          409,
-          "This time overlaps another active interview.",
-        );
-      }
-    }
+  const interviews = scheduleSnapshots.flatMap((snapshot) =>
+    snapshot.docs.map((doc) => ({id: doc.id, ...doc.data()})));
+  if (hasInterviewClash(start, interviews, excludedId)) {
+    throw new InterviewRequestError(
+      409,
+      "This time overlaps another active interview.",
+    );
   }
 }
 
@@ -182,8 +161,12 @@ function requireProfile(snapshot, role) {
 }
 
 function profileName(profile) {
+  return String(profile.name || "").trim();
+}
+
+function companyName(profile) {
   return String(profile.company || "").trim() ||
-    String(profile.name || "").trim();
+    profileName(profile);
 }
 
 exports.manageInterview = onRequest(
@@ -230,7 +213,7 @@ exports.manageInterview = onRequest(
           assertNoInterviewClash(scheduledAt, schedules);
           transaction.set(interviewRef, {
             companyId: uid,
-            companyName: profileName(company),
+            companyName: companyName(company),
             studentId,
             studentName: profileName(student),
             scheduledAt: Timestamp.fromDate(scheduledAt),
@@ -242,10 +225,10 @@ exports.manageInterview = onRequest(
             updatedAt: FieldValue.serverTimestamp(),
           });
           addInterviewNotification(transaction, studentId, {
-            title: `${profileName(company)} invited you to an interview.`,
+            title: `${companyName(company)} invited you to an interview.`,
             route: "/student_interviews",
             actorId: uid,
-            actorName: profileName(company),
+            actorName: companyName(company),
             type: "interview_invite",
           });
         });
@@ -279,25 +262,23 @@ exports.manageInterview = onRequest(
         const updatedAt = FieldValue.serverTimestamp();
 
         if (body.action === "respond") {
-          if (role !== "student" || interview.status !== "invited" ||
-              !["accepted", "declined"].includes(body.status)) {
+          if (role !== "student") {
             throw new InterviewRequestError(
-              409,
-              "This invite can no longer be changed.",
+              403,
+              "Only the invited student can respond.",
             );
           }
+          const change = studentInviteDecision(
+            interview,
+            body.status,
+            new Date(),
+          );
           if (body.status === "accepted") {
             const scheduledAt = dateFromFirestore(interview.scheduledAt);
-            if (!scheduledAt || scheduledAt <= new Date()) {
-              throw new InterviewRequestError(
-                409,
-                "This interview time has already passed.",
-              );
-            }
             assertNoInterviewClash(scheduledAt, schedules, interviewId);
           }
           transaction.update(interviewRef, {
-            status: body.status,
+            ...change,
             updatedAt,
           });
           addInterviewNotification(transaction, interview.companyId, {
@@ -310,28 +291,21 @@ exports.manageInterview = onRequest(
               : "interview_declined",
           });
         } else if (body.action === "request_time") {
-          if (role !== "student" ||
-              !["invited", "accepted"].includes(interview.status)) {
+          if (role !== "student") {
             throw new InterviewRequestError(
-              409,
-              "A new time cannot be requested for this interview.",
+              403,
+              "Only the invited student can request another time.",
             );
           }
           const requestedAt = requestDate(
             body.requestedAt,
             "requested interview time",
           );
-          if (requestedAt <= new Date()) {
-            throw new InterviewRequestError(
-              400,
-              "Choose a future interview time.",
-            );
-          }
+          const change = studentTimeRequest(interview, requestedAt, new Date());
           assertNoInterviewClash(requestedAt, schedules, interviewId);
           transaction.update(interviewRef, {
-            status: "reschedule_requested",
-            requestedAt: Timestamp.fromDate(requestedAt),
-            statusBeforeRequest: interview.status,
+            ...change,
+            requestedAt: Timestamp.fromDate(change.requestedAt),
             updatedAt,
           });
           addInterviewNotification(transaction, interview.companyId, {
@@ -342,42 +316,22 @@ exports.manageInterview = onRequest(
             type: "interview_reschedule_requested",
           });
         } else if (body.action === "respond_time") {
-          if (role !== "client" ||
-              interview.status !== "reschedule_requested") {
+          if (role !== "client") {
             throw new InterviewRequestError(
-              409,
-              "This interview has no pending time request.",
+              403,
+              "Only the company can respond to a time request.",
             );
           }
-          const previousStatus = interview.statusBeforeRequest;
-          if (!["invited", "accepted"].includes(previousStatus)) {
-            throw new InterviewRequestError(
-              409,
-              "The previous interview status is invalid.",
-            );
-          }
-          const approve = body.approve === true;
-          if (typeof body.approve !== "boolean") {
-            throw new InterviewRequestError(
-              400,
-              "Choose whether to approve the proposed time.",
-            );
-          }
-          const requestedAt = dateFromFirestore(interview.requestedAt);
+          const approve = body.approve;
+          const change = companyTimeDecision(interview, approve, new Date());
           if (approve) {
-            if (!requestedAt || requestedAt <= new Date()) {
-              throw new InterviewRequestError(
-                409,
-                "The proposed interview time has passed.",
-              );
-            }
-            assertNoInterviewClash(requestedAt, schedules, interviewId);
+            assertNoInterviewClash(change.scheduledAt, schedules, interviewId);
           }
           transaction.update(interviewRef, {
-            status: approve ? "accepted" : previousStatus,
-            ...(approve ? {scheduledAt: Timestamp.fromDate(requestedAt)} : {}),
-            requestedAt: null,
-            statusBeforeRequest: null,
+            ...change,
+            ...(approve
+              ? {scheduledAt: Timestamp.fromDate(change.scheduledAt)}
+              : {}),
             updatedAt,
           });
           addInterviewNotification(transaction, interview.studentId, {
@@ -386,7 +340,7 @@ exports.manageInterview = onRequest(
               : "The company declined your new interview time.",
             route: "/student_interviews",
             actorId: uid,
-            actorName: profileName(profile),
+            actorName: companyName(profile),
             type: approve
               ? "interview_reschedule_approved"
               : "interview_reschedule_declined",
