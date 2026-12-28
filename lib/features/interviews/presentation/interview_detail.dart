@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../data/store.dart';
 import '../../../shared/widgets/pieces.dart';
@@ -69,6 +70,33 @@ class _InterviewDetailPageState extends State<InterviewDetailPage> {
     }
   }
 
+  Future<void> _addToCalendar() async {
+    final interview = widget.interview;
+    final start = interview.scheduledAt.toUtc();
+    final end = start.add(Interview.duration);
+    String calendarDate(DateTime date) =>
+        date.toIso8601String().replaceAll(RegExp(r'[-:]|\.\d{3}'), '');
+    final uri = Uri.https(
+      'calendar.google.com',
+      '/calendar/render',
+      {
+        'action': 'TEMPLATE',
+        'text': 'Interview: ${interview.companyName} and ${interview.studentName}',
+        'dates': '${calendarDate(start)}/${calendarDate(end)}',
+        'details': 'Talaash interview. Current status: ${interview.status}.',
+      },
+    );
+    final opened = await launchUrl(
+      uri,
+      mode: LaunchMode.externalApplication,
+    );
+    if (!opened && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not open a calendar app.')),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final isCompany =
@@ -109,6 +137,14 @@ class _InterviewDetailPageState extends State<InterviewDetailPage> {
             ],
           ),
         ),
+        if (widget.interview.status != InterviewStatus.cancelled &&
+            widget.interview.status != InterviewStatus.declined)
+          TButton(
+            'Add to calendar',
+            outline: true,
+            icon: Icons.calendar_month_outlined,
+            onTap: _addToCalendar,
+          ),
         if (Interview.activeStatuses.contains(widget.interview.status))
           TButton(
             _cancelling ? 'Cancelling...' : 'Cancel interview',
