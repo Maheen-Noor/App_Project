@@ -19,15 +19,17 @@ class StudentInterviewsPage extends StatefulWidget {
 }
 
 class _StudentInterviewsPageState extends State<StudentInterviewsPage> {
-  late final _viewModel = InterviewViewModel(
-    InterviewRepositoryImpl(InterviewFirestoreDatasource()),
-  );
+  InterviewViewModel? _viewModelInstance;
+  InterviewViewModel get _viewModel =>
+      _viewModelInstance ??= InterviewViewModel(
+        InterviewRepositoryImpl(InterviewFirestoreDatasource()),
+      );
   bool _busy = false;
   int _streamGeneration = 0;
 
   @override
   void dispose() {
-    _viewModel.dispose();
+    _viewModelInstance?.dispose();
     super.dispose();
   }
 
@@ -42,11 +44,13 @@ class _StudentInterviewsPageState extends State<StudentInterviewsPage> {
         interviewId: interview.id,
         status: status,
       );
-      if (mounted) _showMessage(
-        status == InterviewStatus.accepted
-            ? 'Interview accepted.'
-            : 'Interview declined.',
-      );
+      if (mounted) {
+        _showMessage(
+          status == InterviewStatus.accepted
+              ? 'Interview accepted.'
+              : 'Interview declined.',
+        );
+      }
     } catch (error) {
       if (mounted) _showMessage('Could not update interview: $error');
     } finally {

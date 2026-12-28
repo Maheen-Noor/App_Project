@@ -20,14 +20,16 @@ class InterviewDetailPage extends StatefulWidget {
 }
 
 class _InterviewDetailPageState extends State<InterviewDetailPage> {
-  late final _viewModel = InterviewViewModel(
-    InterviewRepositoryImpl(InterviewFirestoreDatasource()),
-  );
+  InterviewViewModel? _viewModelInstance;
+  InterviewViewModel get _viewModel =>
+      _viewModelInstance ??= InterviewViewModel(
+        InterviewRepositoryImpl(InterviewFirestoreDatasource()),
+      );
   bool _cancelling = false;
 
   @override
   void dispose() {
-    _viewModel.dispose();
+    _viewModelInstance?.dispose();
     super.dispose();
   }
 

@@ -19,9 +19,11 @@ class CompanyInterviewsPage extends StatefulWidget {
 }
 
 class _CompanyInterviewsPageState extends State<CompanyInterviewsPage> {
-  late final _viewModel = InterviewViewModel(
-    InterviewRepositoryImpl(InterviewFirestoreDatasource()),
-  );
+  InterviewViewModel? _viewModelInstance;
+  InterviewViewModel get _viewModel =>
+      _viewModelInstance ??= InterviewViewModel(
+        InterviewRepositoryImpl(InterviewFirestoreDatasource()),
+      );
   late final DateTime _initialSchedule = () {
     final tomorrow = DateTime.now().add(const Duration(days: 1));
     return DateTime(tomorrow.year, tomorrow.month, tomorrow.day, 10);
@@ -33,7 +35,7 @@ class _CompanyInterviewsPageState extends State<CompanyInterviewsPage> {
 
   @override
   void dispose() {
-    _viewModel.dispose();
+    _viewModelInstance?.dispose();
     super.dispose();
   }
 
@@ -168,7 +170,7 @@ class _CompanyInterviewsPageState extends State<CompanyInterviewsPage> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               DropdownButtonFormField<String>(
-                value: selectedStudentId,
+                initialValue: selectedStudentId,
                 decoration: const InputDecoration(
                   labelText: 'Student',
                   border: OutlineInputBorder(),

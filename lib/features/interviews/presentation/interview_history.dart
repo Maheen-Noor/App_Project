@@ -22,14 +22,16 @@ class _InterviewHistoryPageState extends State<InterviewHistoryPage> {
   final _searchController = TextEditingController();
   String _statusFilter = 'all';
   int _streamGeneration = 0;
-  late final _viewModel = InterviewViewModel(
-    InterviewRepositoryImpl(InterviewFirestoreDatasource()),
-  );
+  InterviewViewModel? _viewModelInstance;
+  InterviewViewModel get _viewModel =>
+      _viewModelInstance ??= InterviewViewModel(
+        InterviewRepositoryImpl(InterviewFirestoreDatasource()),
+      );
 
   @override
   void dispose() {
     _searchController.dispose();
-    _viewModel.dispose();
+    _viewModelInstance?.dispose();
     super.dispose();
   }
 
@@ -82,7 +84,7 @@ class _InterviewHistoryPageState extends State<InterviewHistoryPage> {
         ),
         const SizedBox(height: 10),
         DropdownButtonFormField<String>(
-          value: _statusFilter,
+          initialValue: _statusFilter,
           decoration: const InputDecoration(
             labelText: 'Filter by status',
             border: OutlineInputBorder(),

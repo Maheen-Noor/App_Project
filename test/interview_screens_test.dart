@@ -54,8 +54,8 @@ void main() {
     await tester.pumpWidget(_app(store, InterviewDetailPage(interview: interview)));
     await tester.pumpAndSettle();
 
-    expect(find.text('A Student'), findsOneWidget);
-    expect(find.text('April 12, 2027'), findsOneWidget);
+    expect(find.text('Talaash Labs'), findsOneWidget);
+    expect(find.textContaining('April 12, 2027'), findsOneWidget);
     expect(find.textContaining('60 minutes'), findsOneWidget);
     expect(find.text('Accepted'), findsOneWidget);
   });

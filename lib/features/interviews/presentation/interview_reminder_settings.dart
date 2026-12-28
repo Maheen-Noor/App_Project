@@ -17,9 +17,11 @@ class InterviewReminderSettingsPage extends StatefulWidget {
 
 class _InterviewReminderSettingsPageState
     extends State<InterviewReminderSettingsPage> {
-  late final _viewModel = InterviewViewModel(
-    InterviewRepositoryImpl(InterviewFirestoreDatasource()),
-  );
+  InterviewViewModel? _viewModelInstance;
+  InterviewViewModel get _viewModel =>
+      _viewModelInstance ??= InterviewViewModel(
+        InterviewRepositoryImpl(InterviewFirestoreDatasource()),
+      );
   Future<bool>? _setting;
   bool _started = false;
   bool _saving = false;
@@ -37,7 +39,7 @@ class _InterviewReminderSettingsPageState
 
   @override
   void dispose() {
-    _viewModel.dispose();
+    _viewModelInstance?.dispose();
     super.dispose();
   }
 
