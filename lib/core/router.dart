@@ -47,6 +47,7 @@ import '../features/applications/presentation/applications_received.dart';
 import '../features/messages/presentation/client_messages.dart';
 import '../features/client/presentation/client_profile.dart';
 import '../features/applications/presentation/hiring_workspace.dart';
+import '../features/interviews/presentation/company_interviews.dart';
 import '../features/client/presentation/payments_overview.dart';
 import '../features/payments/presentation/manual_payment_page.dart';
 import '../features/admin/presentation/admin_dashboard.dart';
@@ -407,6 +408,13 @@ class Nav {
       'client',
       Icons.work_outline,
       (ctx) => const HiringWorkspacePage(),
+    ),
+    ScreenEntry(
+      'company_interviews',
+      'Schedule Interviews',
+      'client',
+      Icons.event_available_outlined,
+      (ctx) => const CompanyInterviewsPage(),
     ),
     ScreenEntry(
       'payments_overview',
