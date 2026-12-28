@@ -224,10 +224,13 @@ class _CompanyInterviewsPageState extends State<CompanyInterviewsPage> {
                 return const SkeletonList(count: 2);
               }
               if (interviews.isEmpty) {
-                return const EmptyState(
+                return EmptyState(
                   icon: Icons.event_available_outlined,
                   title: 'No interviews yet',
-                  message: 'Invites you send will appear here.',
+                  message:
+                      'When you invite a student, the invitation and its response will appear here.',
+                  ctaLabel: 'Discover students',
+                  onCta: () => Nav.go(context, 'talent_search'),
                 );
               }
               return Column(
