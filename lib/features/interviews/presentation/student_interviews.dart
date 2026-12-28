@@ -192,83 +192,97 @@ class _StudentInterviewsPageState extends State<StudentInterviewsPage> {
   Widget _interviewCard(Interview interview) {
     final waitingForCompany =
         interview.status == InterviewStatus.rescheduleRequested;
-    return TCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text(
-              interview.companyName,
-              style: const TextStyle(fontWeight: FontWeight.w800),
+    return Semantics(
+      container: true,
+      label:
+          'Interview with ${interview.companyName}. '
+          '${_dateLabel(context, interview.scheduledAt)} '
+          'at ${_timeLabel(context, interview.scheduledAt)}. '
+          'Status: ${interview.status.replaceAll('_', ' ')}.',
+      child: TCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(
+                interview.companyName,
+                style: const TextStyle(fontWeight: FontWeight.w800),
+              ),
+              onTap: () => Nav.open(context, 'interview_detail', interview),
             ),
-            onTap: () => Nav.open(context, 'interview_detail', interview),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            '${_dateLabel(context, interview.scheduledAt)} · '
-            '${_timeLabel(context, interview.scheduledAt)}',
-          ),
-          const SizedBox(height: 8),
-          InterviewStatusBadge(status: interview.status),
-          if (waitingForCompany && interview.requestedAt != null) ...[
-            const SizedBox(height: 6),
-            secondary(
-              'Proposed: ${_dateLabel(context, interview.requestedAt!)} · '
-              '${_timeLabel(context, interview.requestedAt!)} '
-              '(waiting for company approval)',
+            const SizedBox(height: 4),
+            Text(
+              '${_dateLabel(context, interview.scheduledAt)} · '
+              '${_timeLabel(context, interview.scheduledAt)}',
             ),
-          ],
-          if (interview.status == InterviewStatus.invited ||
-              interview.status == InterviewStatus.accepted) ...[
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                if (interview.status == InterviewStatus.invited)
+            const SizedBox(height: 8),
+            InterviewStatusBadge(status: interview.status),
+            if (waitingForCompany && interview.requestedAt != null) ...[
+              const SizedBox(height: 6),
+              secondary(
+                'Proposed: ${_dateLabel(context, interview.requestedAt!)} · '
+                '${_timeLabel(context, interview.requestedAt!)} '
+                '(waiting for company approval)',
+              ),
+            ],
+            if (interview.status == InterviewStatus.invited ||
+                interview.status == InterviewStatus.accepted) ...[
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  if (interview.status == InterviewStatus.invited)
+                    Semantics(
+                      button: true,
+                      label:
+                          'Accept interview invitation '
+                          'from ${interview.companyName}',
+                      child: FilledButton(
+                        onPressed: _busy
+                            ? null
+                            : () => _respond(
+                                  interview,
+                                  InterviewStatus.accepted,
+                                ),
+                        child: const Text('Accept'),
+                      ),
+                    ),
+                  if (interview.status == InterviewStatus.invited)
+                    Semantics(
+                      button: true,
+                      label:
+                          'Decline interview invitation '
+                          'from ${interview.companyName}',
+                      child: OutlinedButton(
+                        onPressed: _busy
+                            ? null
+                            : () => _respond(
+                                  interview,
+                                  InterviewStatus.declined,
+                                ),
+                        child: const Text('Decline'),
+                      ),
+                    ),
                   Semantics(
                     button: true,
-                    label: 'Accept interview invitation from ${interview.companyName}',
-                    child: FilledButton(
+                    label:
+                        'Request another interview time '
+                        'with ${interview.companyName}',
+                    child: OutlinedButton.icon(
                       onPressed: _busy
                           ? null
-                          : () => _respond(
-                                interview,
-                                InterviewStatus.accepted,
-                              ),
-                      child: const Text('Accept'),
+                          : () => _requestTime(interview),
+                      icon: const Icon(Icons.schedule_outlined),
+                      label: const Text('Request another time'),
                     ),
                   ),
-                if (interview.status == InterviewStatus.invited)
-                  Semantics(
-                    button: true,
-                    label: 'Decline interview invitation from ${interview.companyName}',
-                    child: OutlinedButton(
-                      onPressed: _busy
-                          ? null
-                          : () => _respond(
-                                interview,
-                                InterviewStatus.declined,
-                              ),
-                      child: const Text('Decline'),
-                    ),
-                  ),
-                Semantics(
-                  button: true,
-                  label: 'Request another interview time with ${interview.companyName}',
-                  child: OutlinedButton.icon(
-                    onPressed: _busy
-                        ? null
-                        : () => _requestTime(interview),
-                    icon: const Icon(Icons.schedule_outlined),
-                    label: const Text('Request another time'),
-                  ),
-                ),
-              ],
-            ),
+                ],
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
