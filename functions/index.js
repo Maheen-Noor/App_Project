@@ -26,6 +26,7 @@ const {
   studentInviteDecision,
   studentTimeRequest,
   companyTimeDecision,
+  cancelInterview,
 } = require("./interview_logic");
 
 initializeApp();
@@ -344,6 +345,26 @@ exports.manageInterview = onRequest(
             type: approve
               ? "interview_reschedule_approved"
               : "interview_reschedule_declined",
+          });
+        } else if (body.action === "cancel") {
+          const change = cancelInterview(interview, uid);
+          transaction.update(interviewRef, {
+            ...change,
+            updatedAt,
+          });
+          const recipientId = uid === interview.companyId
+            ? interview.studentId
+            : interview.companyId;
+          addInterviewNotification(transaction, recipientId, {
+            title: `${profileName(profile)} cancelled the interview.`,
+            route: uid === interview.companyId
+              ? "/student_interviews"
+              : "/company_interviews",
+            actorId: uid,
+            actorName: role === "client"
+              ? companyName(profile)
+              : profileName(profile),
+            type: "interview_cancelled",
           });
         } else {
           throw new InterviewRequestError(400, "Unknown interview action.");

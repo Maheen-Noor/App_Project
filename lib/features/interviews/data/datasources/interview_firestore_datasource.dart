@@ -63,6 +63,10 @@ class InterviewFirestoreDatasource {
     });
   }
 
+  Future<void> cancelInterview(String interviewId) async {
+    await _call('cancel', {'interviewId': interviewId});
+  }
+
   Future<Map<String, dynamic>> _call(
     String action,
     Map<String, Object?> payload,

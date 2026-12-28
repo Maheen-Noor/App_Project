@@ -107,10 +107,27 @@ function companyTimeDecision(interview, approve, now) {
   };
 }
 
+function cancelInterview(interview, actorId) {
+  if (![interview.companyId, interview.studentId].includes(actorId)) {
+    throw new InterviewRequestError(
+      403,
+      "Only an interview participant can cancel it.",
+    );
+  }
+  if (!activeStatuses.has(interview.status)) {
+    throw new InterviewRequestError(
+      409,
+      "This interview can no longer be cancelled.",
+    );
+  }
+  return {status: "cancelled", cancelledBy: actorId};
+}
+
 module.exports = {
   InterviewRequestError,
   hasInterviewClash,
   studentInviteDecision,
   studentTimeRequest,
   companyTimeDecision,
+  cancelInterview,
 };

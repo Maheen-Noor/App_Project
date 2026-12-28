@@ -16,4 +16,5 @@ abstract class InterviewRepository {
     required String interviewId,
     required bool approve,
   });
+  Future<void> cancelInterview(String interviewId);
 }

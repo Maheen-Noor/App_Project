@@ -62,3 +62,11 @@ class RespondToInterviewTimeRequest {
     approve: approve,
   );
 }
+
+class CancelInterview {
+  const CancelInterview(this._repository);
+  final InterviewRepository _repository;
+
+  Future<void> call(String interviewId) =>
+      _repository.cancelInterview(interviewId);
+}

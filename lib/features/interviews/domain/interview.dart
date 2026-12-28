@@ -4,6 +4,7 @@ class InterviewStatus {
   static const invited = 'invited';
   static const accepted = 'accepted';
   static const declined = 'declined';
+  static const cancelled = 'cancelled';
   static const rescheduleRequested = 'reschedule_requested';
 }
 
@@ -27,6 +28,7 @@ class Interview {
     this.status = InterviewStatus.invited,
     this.requestedAt,
     this.statusBeforeRequest,
+    this.cancelledBy,
     this.createdAt,
     this.updatedAt,
     this.reminderSentAt,
@@ -48,6 +50,7 @@ class Interview {
   final String status;
   final DateTime? requestedAt;
   final String? statusBeforeRequest;
+  final String? cancelledBy;
   final DateTime? createdAt;
   final DateTime? updatedAt;
   final DateTime? reminderSentAt;
@@ -62,6 +65,7 @@ class Interview {
     String? status,
     DateTime? requestedAt,
     String? statusBeforeRequest,
+    String? cancelledBy,
     DateTime? createdAt,
     DateTime? updatedAt,
     DateTime? reminderSentAt,
@@ -77,6 +81,7 @@ class Interview {
     requestedAt: clearRequest ? null : requestedAt ?? this.requestedAt,
     statusBeforeRequest:
         clearRequest ? null : statusBeforeRequest ?? this.statusBeforeRequest,
+    cancelledBy: cancelledBy ?? this.cancelledBy,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
     reminderSentAt: reminderSentAt ?? this.reminderSentAt,

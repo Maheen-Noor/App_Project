@@ -11,7 +11,8 @@ class InterviewViewModel extends ChangeNotifier {
     _watchStudent = WatchStudentInterviews(repository),
     _respondToInvite = RespondToInterviewInvite(repository),
     _requestTime = RequestInterviewTime(repository),
-    _respondToTimeRequest = RespondToInterviewTimeRequest(repository);
+    _respondToTimeRequest = RespondToInterviewTimeRequest(repository),
+    _cancel = CancelInterview(repository);
 
   final CreateInterview _create;
   final WatchCompanyInterviews _watchCompany;
@@ -19,6 +20,7 @@ class InterviewViewModel extends ChangeNotifier {
   final RespondToInterviewInvite _respondToInvite;
   final RequestInterviewTime _requestTime;
   final RespondToInterviewTimeRequest _respondToTimeRequest;
+  final CancelInterview _cancel;
 
   Future<String> create(Interview interview) => _create(interview);
   Stream<List<Interview>> watchForCompany(String companyId) =>
@@ -46,4 +48,5 @@ class InterviewViewModel extends ChangeNotifier {
     interviewId: interviewId,
     approve: approve,
   );
+  Future<void> cancel(String interviewId) => _cancel(interviewId);
 }

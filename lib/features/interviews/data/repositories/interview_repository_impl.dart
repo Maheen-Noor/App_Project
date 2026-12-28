@@ -44,4 +44,8 @@ class InterviewRepositoryImpl implements InterviewRepository {
     interviewId: interviewId,
     approve: approve,
   );
+
+  @override
+  Future<void> cancelInterview(String interviewId) =>
+      _datasource.cancelInterview(interviewId);
 }

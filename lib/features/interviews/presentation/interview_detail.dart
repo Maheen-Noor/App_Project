@@ -2,19 +2,80 @@ import 'package:flutter/material.dart';
 
 import '../../../data/store.dart';
 import '../../../shared/widgets/pieces.dart';
+import '../data/datasources/interview_firestore_datasource.dart';
+import '../data/repositories/interview_repository_impl.dart';
 import '../domain/interview.dart';
+import 'interview_view_model.dart';
 
-class InterviewDetailPage extends StatelessWidget {
+class InterviewDetailPage extends StatefulWidget {
   const InterviewDetailPage({super.key, required this.interview});
 
   final Interview interview;
 
   @override
+  State<InterviewDetailPage> createState() => _InterviewDetailPageState();
+}
+
+class _InterviewDetailPageState extends State<InterviewDetailPage> {
+  late final _viewModel = InterviewViewModel(
+    InterviewRepositoryImpl(InterviewFirestoreDatasource()),
+  );
+  bool _cancelling = false;
+
+  @override
+  void dispose() {
+    _viewModel.dispose();
+    super.dispose();
+  }
+
+  Future<void> _cancel() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Cancel this interview?'),
+        content: const Text(
+          'The other participant will be notified and this time will be released.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Keep interview'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Cancel interview'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => _cancelling = true);
+    try {
+      await _viewModel.cancel(widget.interview.id);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Interview cancelled.')),
+        );
+        Navigator.of(context).pop();
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not cancel interview: $error')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _cancelling = false);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final isCompany = TalaashScope.of(context).uid == interview.companyId;
-    final date = interview.scheduledAt.toLocal();
+    final isCompany =
+        TalaashScope.of(context).uid == widget.interview.companyId;
+    final date = widget.interview.scheduledAt.toLocal();
     final localizations = MaterialLocalizations.of(context);
-    final status = interview.status.replaceAll('_', ' ');
+    final status = widget.interview.status.replaceAll('_', ' ');
 
     return TPage(
       title: 'Interview details',
@@ -27,7 +88,9 @@ class InterviewDetailPage extends StatelessWidget {
             children: [
               _DetailRow(
                 label: isCompany ? 'Student' : 'Company',
-                value: isCompany ? interview.studentName : interview.companyName,
+                value: isCompany
+                    ? widget.interview.studentName
+                    : widget.interview.companyName,
               ),
               const Divider(height: 28),
               _DetailRow(
@@ -46,6 +109,13 @@ class InterviewDetailPage extends StatelessWidget {
             ],
           ),
         ),
+        if (Interview.activeStatuses.contains(widget.interview.status))
+          TButton(
+            _cancelling ? 'Cancelling...' : 'Cancel interview',
+            icon: Icons.event_busy_outlined,
+            onTap: _cancelling ? () {} : _cancel,
+            color: Colors.red,
+          ),
       ],
     );
   }
