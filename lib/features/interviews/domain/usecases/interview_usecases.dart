@@ -30,11 +30,9 @@ class RespondToInterviewInvite {
 
   Future<void> call({
     required String interviewId,
-    required String studentId,
     required String status,
   }) => _repository.respondToInvite(
     interviewId: interviewId,
-    studentId: studentId,
     status: status,
   );
 }
@@ -45,11 +43,9 @@ class RequestInterviewTime {
 
   Future<void> call({
     required String interviewId,
-    required String studentId,
     required DateTime requestedAt,
   }) => _repository.requestNewTime(
     interviewId: interviewId,
-    studentId: studentId,
     requestedAt: requestedAt,
   );
 }
@@ -60,11 +56,9 @@ class RespondToInterviewTimeRequest {
 
   Future<void> call({
     required String interviewId,
-    required String companyId,
     required bool approve,
   }) => _repository.respondToTimeRequest(
     interviewId: interviewId,
-    companyId: companyId,
     approve: approve,
   );
 }

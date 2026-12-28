@@ -7,6 +7,15 @@ class InterviewStatus {
   static const rescheduleRequested = 'reschedule_requested';
 }
 
+class InterviewConflictException implements Exception {
+  const InterviewConflictException(this.message);
+
+  final String message;
+
+  @override
+  String toString() => message;
+}
+
 class Interview {
   const Interview({
     this.id = '',

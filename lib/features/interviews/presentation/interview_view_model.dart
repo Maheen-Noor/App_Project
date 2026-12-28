@@ -27,29 +27,23 @@ class InterviewViewModel extends ChangeNotifier {
       _watchStudent(studentId);
   Future<void> respondToInvite({
     required String interviewId,
-    required String studentId,
     required String status,
   }) => _respondToInvite(
     interviewId: interviewId,
-    studentId: studentId,
     status: status,
   );
   Future<void> requestTime({
     required String interviewId,
-    required String studentId,
     required DateTime requestedAt,
   }) => _requestTime(
     interviewId: interviewId,
-    studentId: studentId,
     requestedAt: requestedAt,
   );
   Future<void> respondToTimeRequest({
     required String interviewId,
-    required String companyId,
     required bool approve,
   }) => _respondToTimeRequest(
     interviewId: interviewId,
-    companyId: companyId,
     approve: approve,
   );
 }

@@ -1,31 +1,31 @@
+import 'dart:convert';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:http/http.dart' as http;
 
 import '../../domain/interview.dart';
 import '../models/interview_model.dart';
 
 class InterviewFirestoreDatasource {
-  InterviewFirestoreDatasource({FirebaseFirestore? firestore})
-    : _db = firestore ?? FirebaseFirestore.instance;
+  InterviewFirestoreDatasource({
+    FirebaseFirestore? firestore,
+    FirebaseAuth? auth,
+  }) : _db = firestore ?? FirebaseFirestore.instance,
+       _auth = auth ?? FirebaseAuth.instance;
 
   final FirebaseFirestore _db;
+  final FirebaseAuth _auth;
+  static const _functionsRegion = 'us-central1';
   CollectionReference<Map<String, dynamic>> get _collection =>
       _db.collection('interviews');
 
-  Future<String> create(Interview interview) async {
-    final ref = await _collection.add({
-      ...InterviewModel(
-        companyId: interview.companyId,
-        companyName: interview.companyName,
-        studentId: interview.studentId,
-        studentName: interview.studentName,
-        scheduledAt: interview.scheduledAt,
-        status: InterviewStatus.invited,
-      ).toMap(),
-      'createdAt': FieldValue.serverTimestamp(),
-      'updatedAt': FieldValue.serverTimestamp(),
-    });
-    return ref.id;
-  }
+  Future<String> create(Interview interview) async =>
+      (await _call('create', {
+        'studentId': interview.studentId,
+        'scheduledAt': interview.scheduledAt.toUtc().toIso8601String(),
+      }))['id'] as String;
 
   Stream<List<Interview>> watchForCompany(String companyId) =>
       _watch('companyId', companyId);
@@ -35,79 +35,67 @@ class InterviewFirestoreDatasource {
 
   Future<void> respondToInvite({
     required String interviewId,
-    required String studentId,
     required String status,
-  }) => _db.runTransaction((transaction) async {
-    final ref = _collection.doc(interviewId);
-    final snapshot = await transaction.get(ref);
-    final data = snapshot.data();
-    if (data == null || data['studentId'] != studentId) {
-      throw StateError('This interview invite is not available to this student.');
-    }
-    if (data['status'] != InterviewStatus.invited ||
-        ![InterviewStatus.accepted, InterviewStatus.declined].contains(status)) {
-      throw StateError('This interview invite can no longer be changed.');
-    }
-    transaction.update(ref, {
+  }) async {
+    await _call('respond', {
+      'interviewId': interviewId,
       'status': status,
-      'updatedAt': FieldValue.serverTimestamp(),
     });
-  });
+  }
 
   Future<void> requestNewTime({
     required String interviewId,
-    required String studentId,
     required DateTime requestedAt,
-  }) => _db.runTransaction((transaction) async {
-    final ref = _collection.doc(interviewId);
-    final snapshot = await transaction.get(ref);
-    final data = snapshot.data();
-    if (data == null || data['studentId'] != studentId) {
-      throw StateError('This interview is not available to this student.');
-    }
-    final status = data['status'];
-    if (status != InterviewStatus.invited &&
-        status != InterviewStatus.accepted) {
-      throw StateError('A new time cannot be requested for this interview.');
-    }
-    if (!requestedAt.isAfter(DateTime.now())) {
-      throw ArgumentError.value(requestedAt, 'requestedAt', 'Must be in the future.');
-    }
-    transaction.update(ref, {
-      'status': InterviewStatus.rescheduleRequested,
-      'requestedAt': Timestamp.fromDate(requestedAt),
-      'statusBeforeRequest': status,
-      'updatedAt': FieldValue.serverTimestamp(),
+  }) async {
+    await _call('request_time', {
+      'interviewId': interviewId,
+      'requestedAt': requestedAt.toUtc().toIso8601String(),
     });
-  });
+  }
 
   Future<void> respondToTimeRequest({
     required String interviewId,
-    required String companyId,
     required bool approve,
-  }) => _db.runTransaction((transaction) async {
-    final ref = _collection.doc(interviewId);
-    final snapshot = await transaction.get(ref);
-    final data = snapshot.data();
-    if (data == null || data['companyId'] != companyId) {
-      throw StateError('This time request is not available to this company.');
-    }
-    if (data['status'] != InterviewStatus.rescheduleRequested) {
-      throw StateError('This interview has no pending time request.');
-    }
-    final previousStatus = data['statusBeforeRequest'];
-    if (previousStatus != InterviewStatus.invited &&
-        previousStatus != InterviewStatus.accepted) {
-      throw StateError('The previous interview status is invalid.');
-    }
-    transaction.update(ref, {
-      'status': approve ? InterviewStatus.accepted : previousStatus,
-      if (approve) 'scheduledAt': data['requestedAt'],
-      'requestedAt': null,
-      'statusBeforeRequest': null,
-      'updatedAt': FieldValue.serverTimestamp(),
+  }) async {
+    await _call('respond_time', {
+      'interviewId': interviewId,
+      'approve': approve,
     });
-  });
+  }
+
+  Future<Map<String, dynamic>> _call(
+    String action,
+    Map<String, Object?> payload,
+  ) async {
+    final user = _auth.currentUser;
+    if (user == null) throw StateError('Sign in before managing interviews.');
+    final token = await user.getIdToken();
+    if (token == null) throw StateError('Could not verify your account.');
+    final projectId = Firebase.app().options.projectId;
+    final response = await http.post(
+      Uri.https(
+        '$_functionsRegion-$projectId.cloudfunctions.net',
+        '/manageInterview',
+      ),
+      headers: {
+        'Authorization': 'Bearer $token',
+        'Content-Type': 'application/json',
+      },
+      body: jsonEncode({'action': action, ...payload}),
+    );
+    final result = jsonDecode(response.body) as Map<String, dynamic>;
+    if (response.statusCode == 409) {
+      throw InterviewConflictException(
+        result['error'] as String? ?? 'This time conflicts with another interview.',
+      );
+    }
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw StateError(
+        result['error'] as String? ?? 'Could not update the interview.',
+      );
+    }
+    return result;
+  }
 
   Stream<List<Interview>> _watch(String participantField, String uid) =>
       _collection

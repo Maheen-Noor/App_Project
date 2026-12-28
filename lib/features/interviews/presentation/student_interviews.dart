@@ -29,7 +29,6 @@ class _StudentInterviewsPageState extends State<StudentInterviewsPage> {
 
   Future<void> _respond(
     Interview interview,
-    String studentId,
     String status,
   ) async {
     if (_busy) return;
@@ -37,7 +36,6 @@ class _StudentInterviewsPageState extends State<StudentInterviewsPage> {
     try {
       await _viewModel.respondToInvite(
         interviewId: interview.id,
-        studentId: studentId,
         status: status,
       );
       if (mounted) _showMessage(
@@ -52,7 +50,7 @@ class _StudentInterviewsPageState extends State<StudentInterviewsPage> {
     }
   }
 
-  Future<void> _requestTime(Interview interview, String studentId) async {
+  Future<void> _requestTime(Interview interview) async {
     final initial = interview.scheduledAt.isAfter(DateTime.now())
         ? interview.scheduledAt
         : DateTime.now().add(const Duration(days: 1));
@@ -84,7 +82,6 @@ class _StudentInterviewsPageState extends State<StudentInterviewsPage> {
     try {
       await _viewModel.requestTime(
         interviewId: interview.id,
-        studentId: studentId,
         requestedAt: requestedAt,
       );
       if (mounted) _showMessage('Your new time was sent to the company.');
@@ -147,7 +144,7 @@ class _StudentInterviewsPageState extends State<StudentInterviewsPage> {
               return Column(
                 children: [
                   for (final interview in interviews)
-                    _interviewCard(interview, store.uid!),
+                    _interviewCard(interview),
                 ],
               );
             },
@@ -156,7 +153,7 @@ class _StudentInterviewsPageState extends State<StudentInterviewsPage> {
     );
   }
 
-  Widget _interviewCard(Interview interview, String studentId) {
+  Widget _interviewCard(Interview interview) {
     final waitingForCompany =
         interview.status == InterviewStatus.rescheduleRequested;
     return TCard(
@@ -194,7 +191,6 @@ class _StudentInterviewsPageState extends State<StudentInterviewsPage> {
                         ? null
                         : () => _respond(
                               interview,
-                              studentId,
                               InterviewStatus.accepted,
                             ),
                     child: const Text('Accept'),
@@ -205,7 +201,6 @@ class _StudentInterviewsPageState extends State<StudentInterviewsPage> {
                         ? null
                         : () => _respond(
                               interview,
-                              studentId,
                               InterviewStatus.declined,
                             ),
                     child: const Text('Decline'),
@@ -213,7 +208,7 @@ class _StudentInterviewsPageState extends State<StudentInterviewsPage> {
                 OutlinedButton.icon(
                   onPressed: _busy
                       ? null
-                      : () => _requestTime(interview, studentId),
+                      : () => _requestTime(interview),
                   icon: const Icon(Icons.schedule_outlined),
                   label: const Text('Request another time'),
                 ),

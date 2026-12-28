@@ -257,7 +257,6 @@ class _CompanyInterviewsPageState extends State<CompanyInterviewsPage> {
                                   onPressed: _sending
                                       ? null
                                       : () => _respondToRequest(
-                                            store.uid!,
                                             interview,
                                             approve: true,
                                           ),
@@ -267,7 +266,6 @@ class _CompanyInterviewsPageState extends State<CompanyInterviewsPage> {
                                   onPressed: _sending
                                       ? null
                                       : () => _respondToRequest(
-                                            store.uid!,
                                             interview,
                                             approve: false,
                                           ),
@@ -296,7 +294,6 @@ class _CompanyInterviewsPageState extends State<CompanyInterviewsPage> {
       );
 
   Future<void> _respondToRequest(
-    String companyId,
     Interview interview, {
     required bool approve,
   }) async {
@@ -304,7 +301,6 @@ class _CompanyInterviewsPageState extends State<CompanyInterviewsPage> {
     try {
       await _viewModel.respondToTimeRequest(
         interviewId: interview.id,
-        companyId: companyId,
         approve: approve,
       );
       if (mounted) {

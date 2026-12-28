@@ -753,69 +753,13 @@ service cloud.firestore {
       allow read: if signedIn()
         && (resource.data.companyId == request.auth.uid
             || resource.data.studentId == request.auth.uid);
-      allow create: if canPublish()
-        && request.resource.data.keys().hasOnly([
-          'companyId', 'companyName', 'studentId', 'studentName',
-          'scheduledAt', 'status', 'requestedAt', 'statusBeforeRequest',
-          'createdAt', 'updatedAt', 'reminderSentAt'
-        ])
-        && request.resource.data.companyId == request.auth.uid
-        && request.resource.data.companyName is string
-        && request.resource.data.studentId is string
-        && request.resource.data.studentId != request.auth.uid
-        && request.resource.data.studentName is string
-        && request.resource.data.scheduledAt is timestamp
-        && request.resource.data.scheduledAt > request.time
-        && request.resource.data.status == 'invited'
-        && request.resource.data.requestedAt == null
-        && request.resource.data.statusBeforeRequest == null
-        && request.resource.data.reminderSentAt == null
-        && request.resource.data.createdAt == request.time
-        && request.resource.data.updatedAt == request.time
-        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
-        && get(/databases/$(database)/documents/users/$(request.auth.uid))
-             .data.get('role', '') == 'client'
-        && exists(/databases/$(database)/documents/users/$(request.resource.data.studentId))
-        && get(/databases/$(database)/documents/users/$(request.resource.data.studentId))
-             .data.get('role', '') == 'student';
-      allow update: if canInteract()
-        && resource.data.studentId == request.auth.uid
-        && resource.data.status == 'invited'
-        && changedOnly(['status', 'updatedAt'])
-        && request.resource.data.status in ['accepted', 'declined']
-        && request.resource.data.updatedAt == request.time;
-      allow update: if canInteract()
-        && resource.data.studentId == request.auth.uid
-        && resource.data.status in ['invited', 'accepted']
-        && changedOnly([
-          'status', 'requestedAt', 'statusBeforeRequest', 'updatedAt'
-        ])
-        && request.resource.data.status == 'reschedule_requested'
-        && request.resource.data.requestedAt is timestamp
-        && request.resource.data.requestedAt > request.time
-        && request.resource.data.statusBeforeRequest == resource.data.status
-        && request.resource.data.updatedAt == request.time;
-      allow update: if canWrite()
-        && resource.data.companyId == request.auth.uid
-        && resource.data.status == 'reschedule_requested'
-        && changedOnly([
-          'status', 'scheduledAt', 'requestedAt',
-          'statusBeforeRequest', 'updatedAt'
-        ])
-        && request.resource.data.updatedAt == request.time
-        && (
-          (request.resource.data.status == 'accepted'
-            && request.resource.data.scheduledAt == resource.data.requestedAt
-            && request.resource.data.scheduledAt > request.time
-            && request.resource.data.requestedAt == null
-            && request.resource.data.statusBeforeRequest == null)
-          || (request.resource.data.status == resource.data.statusBeforeRequest
-            && request.resource.data.status in ['invited', 'accepted']
-            && request.resource.data.scheduledAt == resource.data.scheduledAt
-            && request.resource.data.requestedAt == null
-            && request.resource.data.statusBeforeRequest == null)
-        );
-      allow delete: if false;
+      // Scheduling writes go through the authenticated Cloud Function so
+      // participant locks and clash checks cannot be skipped by a client.
+      allow create, update, delete: if false;
+    }
+
+    match /interviewScheduleLocks/{userId} {
+      allow read, write: if false;
     }
 
     // Client projects.
