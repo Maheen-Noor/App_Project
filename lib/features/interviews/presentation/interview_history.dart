@@ -41,6 +41,22 @@ class _InterviewHistoryPageState extends State<InterviewHistoryPage> {
         TimeOfDay.fromDateTime(date.toLocal()),
       );
 
+  Future<void> _refresh(String uid, bool isCompany) async {
+    setState(() => _streamGeneration++);
+    final stream = isCompany
+        ? _viewModel.watchForCompany(uid)
+        : _viewModel.watchForStudent(uid);
+    try {
+      await stream.first.timeout(const Duration(seconds: 10));
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not refresh interview history: $error')),
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final store = TalaashScope.of(context);
@@ -52,6 +68,7 @@ class _InterviewHistoryPageState extends State<InterviewHistoryPage> {
           ? 'Review interview invites with students.'
           : 'Review your interview invitations and responses.',
       tag: '${isCompany ? 'COMPANY' : 'STUDENT'} / INTERVIEW HISTORY',
+      onRefresh: uid == null ? null : () => _refresh(uid, isCompany),
       children: [
         TextField(
           controller: _searchController,

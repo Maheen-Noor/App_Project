@@ -116,6 +116,20 @@ class _CompanyInterviewsPageState extends State<CompanyInterviewsPage> {
     );
   }
 
+  Future<void> _refreshInterviews(String companyId) async {
+    setState(() => _streamGeneration++);
+    try {
+      await _viewModel
+          .watchForCompany(companyId)
+          .first
+          .timeout(const Duration(seconds: 10));
+    } catch (error) {
+      if (mounted) {
+        _showMessage('Could not refresh interviews: $error');
+      }
+    }
+  }
+
   String _dateLabel(BuildContext context) =>
       MaterialLocalizations.of(context).formatFullDate(_scheduledAt);
 
@@ -145,6 +159,9 @@ class _CompanyInterviewsPageState extends State<CompanyInterviewsPage> {
       subtitle:
           'Choose a student and a 60-minute time. Times are shown in your local timezone.',
       tag: 'COMPANY / INTERVIEWS',
+      onRefresh: store.uid == null
+          ? null
+          : () => _refreshInterviews(store.uid!),
       children: [
         TCard(
           child: Column(

@@ -106,6 +106,20 @@ class _StudentInterviewsPageState extends State<StudentInterviewsPage> {
     );
   }
 
+  Future<void> _refreshInterviews(String studentId) async {
+    setState(() => _streamGeneration++);
+    try {
+      await _viewModel
+          .watchForStudent(studentId)
+          .first
+          .timeout(const Duration(seconds: 10));
+    } catch (error) {
+      if (mounted) {
+        _showMessage('Could not refresh interviews: $error');
+      }
+    }
+  }
+
   String _dateLabel(BuildContext context, DateTime date) =>
       MaterialLocalizations.of(context).formatFullDate(date.toLocal());
 
@@ -121,6 +135,9 @@ class _StudentInterviewsPageState extends State<StudentInterviewsPage> {
       title: 'My interviews',
       subtitle: 'Review invitations and respond or suggest another time.',
       tag: 'STUDENT / INTERVIEWS',
+      onRefresh: store.uid == null
+          ? null
+          : () => _refreshInterviews(store.uid!),
       children: [
         TButton(
           'Interview history',
